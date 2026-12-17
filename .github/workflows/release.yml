@@ -224,7 +224,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-      - name: Check signing secrets and prepare key
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check signing secrets, prepare key, and validate alias
         id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -239,11 +243,19 @@ jobs:
           done
           if [ "${#missing[@]}" -ne 0 ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Android APK build skipped: configure all four Android signing repository secrets to enable it."
+            echo "::notice::Android APK build skipped: configure all four Android signing secrets to enable it."
             exit 0
           fi
           umask 077
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/honeydew-release.jks"
+          key="$RUNNER_TEMP/honeydew-release.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"; then
+            echo "::error::Android signing keystore secret is not valid Base64."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$key" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Android signing keystore is readable only if its password is correct, and it must contain the alias configured in ANDROID_KEY_ALIAS. No key was replaced. Correct the repository secrets or run the one-time setup from the trusted device."
+            exit 1
+          fi
           echo "enabled=true" >> "$GITHUB_OUTPUT"
       - uses: dtolnay/rust-toolchain@1.91.0
         if: steps.signing.outputs.enabled == 'true'
