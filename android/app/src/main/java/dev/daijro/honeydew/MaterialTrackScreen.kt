@@ -481,7 +481,47 @@ private fun RackScreen(
                     }
                     channel.modules.forEach { module ->
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(module.title, style = MaterialTheme.typography.titleSmall)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    module.title,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                var presetMenu by remember(channel.id, module.instanceId) {
+                                    mutableStateOf(false)
+                                }
+                                Box {
+                                    TextButton(
+                                        enabled = module.presets.isNotEmpty(),
+                                        onClick = { presetMenu = true },
+                                    ) { Text("Preset") }
+                                    DropdownMenu(
+                                        expanded = presetMenu,
+                                        onDismissRequest = { presetMenu = false },
+                                    ) {
+                                        module.presets.forEach { preset ->
+                                            DropdownMenuItem(
+                                                text = { Text(preset) },
+                                                onClick = {
+                                                    presetMenu = false
+                                                    send(
+                                                        activity,
+                                                        JSONObject()
+                                                            .put("type", "loadBuiltinPreset")
+                                                            .put("channelId", channel.id)
+                                                            .put("instanceId", module.instanceId)
+                                                            .put("presetName", preset),
+                                                        onError,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             module.parameters.forEach { param ->
                                 if (param.toggle) {
                                     Row(
@@ -1424,6 +1464,7 @@ private data class TrackSnapshot(
     data class Module(
         val instanceId: Int,
         val title: String,
+        val presets: List<String>,
         val parameters: List<ModuleParam>,
     )
 
@@ -1504,7 +1545,14 @@ private data class TrackSnapshot(
                             param.getBoolean("toggle"),
                         )
                     }
-                    Module(module.getInt("instanceId"), module.getString("title"), params)
+                    val presetsJson = module.getJSONArray("presets")
+                    val presets = List(presetsJson.length()) { k -> presetsJson.getString(k) }
+                    Module(
+                        module.getInt("instanceId"),
+                        module.getString("title"),
+                        presets,
+                        params,
+                    )
                 }
                 val availableJson = channel.getJSONArray("availableModules")
                 val availableModules = List(availableJson.length()) { j ->

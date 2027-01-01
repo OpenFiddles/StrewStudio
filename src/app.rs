@@ -2668,6 +2668,49 @@ impl HoneydewApp {
                     });
                     self.song_edited(SongEdit::ChannelParam, self.audio.tick());
                 }
+                "loadBuiltinPreset" => {
+                    let (Some(channel_id), Some(instance_id), Some(preset_name)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("instanceId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed.get("presetName").and_then(serde_json::Value::as_str),
+                    ) else {
+                        eprintln!("Android built-in preset action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android built-in preset action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(module) = self.song.channels[channel_index].rack.get_mut(instance_id)
+                    else {
+                        eprintln!("Android built-in preset action referenced a missing module");
+                        continue;
+                    };
+                    if preset_name == "Default" {
+                        module.load_default();
+                    } else {
+                        let Some(preset) = crate::content::preset(module.type_id, preset_name)
+                        else {
+                            eprintln!(
+                                "Android built-in preset action referenced an unknown preset"
+                            );
+                            continue;
+                        };
+                        module.load_preset(preset);
+                    }
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
                 "addModule" => {
                     let (Some(channel_id), Some(type_id)) = (
                         parsed
@@ -2927,6 +2970,9 @@ impl HoneydewApp {
                     serde_json::json!({
                         "instanceId": module.instance_id,
                         "title": module.title(),
+                        "presets": std::iter::once("Default")
+                            .chain(crate::content::preset_names(module.type_id))
+                            .collect::<Vec<_>>(),
                         "parameters": params.into_iter().chain(common).collect::<Vec<_>>(),
                     })
                 }).collect::<Vec<_>>(),
