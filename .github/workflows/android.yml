@@ -5,6 +5,12 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: Build without bundled sound packs
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -78,7 +84,14 @@ jobs:
           tools/android-dist.sh --release
       - name: Build and verify debug APK
         if: steps.signing.outputs.enabled != 'true'
-        run: tools/android-dist.sh
+        env:
+          BUILD_BASE_APK: ${{ inputs.base }}
+        run: |
+          if [ "$BUILD_BASE_APK" = "true" ]; then
+            tools/android-dist.sh --base
+          else
+            tools/android-dist.sh
+          fi
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/honeydew-release.jks"
@@ -93,6 +106,6 @@ jobs:
         if: steps.signing.outputs.enabled != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-${{ github.sha }}
-          path: target/honeydew-android-*-arm-debug.apk
+          name: android-apk-${{ github.sha }}${{ inputs.base && '-base' || '' }}
+          path: target/honeydew-android-*-arm${{ inputs.base && '-base' || '' }}-debug.apk
           if-no-files-found: error
