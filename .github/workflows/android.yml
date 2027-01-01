@@ -13,7 +13,29 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  android-ui:
+    name: Compose UI check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile Kotlin Compose UI and Java bridge
+        run: |
+          chmod +x android/gradlew
+          android/gradlew -p android :app:compileDebugKotlin :app:compileDebugJavaWithJavac -x verifyNativeInputs --no-daemon
+
   android:
+    name: Build Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -31,11 +53,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
+      - uses: gradle/actions/setup-gradle@v4
       - name: Android build tools
         run: |
           sudo apt-get update && sudo apt-get install -y libclang-dev
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.0.13004108'
-          cargo install cargo-ndk --version 4.1.2 --locked
+          command -v cargo-ndk >/dev/null 2>&1 || cargo install cargo-ndk --version 4.1.2 --locked
       - name: Check signing secrets, prepare key, and validate alias
         id: signing
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -73,12 +96,32 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
-          tools/android-dist.sh --release
+          chmod +x android/gradlew tools/android-dist.sh
+          shopt -s nullglob
+          packs=(sounds/honeydew-sounds.zip.[0-9][0-9][0-9])
+          if [ "${#packs[@]}" -gt 0 ]; then
+            sh tools/android-dist.sh --release
+          else
+            echo "::notice::No bundled sound packs found in sounds/; building --base APK (sounds download at runtime)."
+            sh tools/android-dist.sh --release --base
+          fi
       - name: Build and verify debug APK
         if: steps.signing.outputs.enabled != 'true'
-        run: tools/android-dist.sh
+        shell: bash
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
+          chmod +x android/gradlew tools/android-dist.sh
+          shopt -s nullglob
+          packs=(sounds/honeydew-sounds.zip.[0-9][0-9][0-9])
+          if [ "${#packs[@]}" -gt 0 ]; then
+            sh tools/android-dist.sh
+          else
+            echo "::notice::No bundled sound packs found in sounds/; building --base debug APK (sounds download at runtime)."
+            sh tools/android-dist.sh --base
+          fi
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/honeydew-release.jks"
@@ -87,12 +130,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-release-apk-${{ github.sha }}
-          path: target/honeydew-android-*-arm.apk
+          path: target/honeydew-android-*-arm*.apk
           if-no-files-found: error
       - name: Upload debug APK
         if: steps.signing.outputs.enabled != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: android-apk-${{ github.sha }}
-          path: target/honeydew-android-*-arm-debug.apk
+          path: target/honeydew-android-*-arm*-debug.apk
           if-no-files-found: error
