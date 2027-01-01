@@ -1259,35 +1259,43 @@ impl HoneydewApp {
             return;
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
-        // Android: the flash text rides the snapshot to the Compose UI instead.
+        // Android: the flash text rides the snapshot to the Compose UI instead of
+        // being painted here; there is no egui view to paint it on.
         #[cfg(target_os = "android")]
-        return;
+        {
+            let _ = m;
+            return;
+        }
         #[cfg(not(target_os = "android"))]
-        let colors = &self.theme.colors;
-        let (fill, ink) = (colors.text.to_color32(), colors.background.to_color32());
-        let painter = ctx.layer_painter(egui::LayerId::new(
-            egui::Order::Tooltip,
-            egui::Id::new("flash"),
-        ));
-        let pad = m.u(1.0);
-        let screen = ctx.content_rect();
-        let mut job = egui::text::LayoutJob::simple(
-            text.clone(),
-            m.font_id(FontSize::Pt12),
-            ink,
-            (screen.width() - m.u(2.0) - pad).max(pad),
-        );
-        job.halign = egui::Align::Center;
-        let galley = painter.layout_job(job);
-        let rect =
-            egui::Rect::from_center_size(screen.center(), galley.size() + egui::Vec2::splat(pad));
-        painter.rect_filled(rect, 0.0, fill);
-        // A centred galley is anchored at its middle, so it is placed by its top centre.
-        painter.galley(
-            egui::pos2(rect.center().x, rect.top() + pad / 2.0),
-            galley,
-            ink,
-        );
+        {
+            let colors = &self.theme.colors;
+            let (fill, ink) = (colors.text.to_color32(), colors.background.to_color32());
+            let painter = ctx.layer_painter(egui::LayerId::new(
+                egui::Order::Tooltip,
+                egui::Id::new("flash"),
+            ));
+            let pad = m.u(1.0);
+            let screen = ctx.content_rect();
+            let mut job = egui::text::LayoutJob::simple(
+                text.clone(),
+                m.font_id(FontSize::Pt12),
+                ink,
+                (screen.width() - m.u(2.0) - pad).max(pad),
+            );
+            job.halign = egui::Align::Center;
+            let galley = painter.layout_job(job);
+            let rect = egui::Rect::from_center_size(
+                screen.center(),
+                galley.size() + egui::Vec2::splat(pad),
+            );
+            painter.rect_filled(rect, 0.0, fill);
+            // A centred galley is anchored at its middle, so it is placed by its top centre.
+            painter.galley(
+                egui::pos2(rect.center().x, rect.top() + pad / 2.0),
+                galley,
+                ink,
+            );
+        }
     }
 
     /// What the engine plays while Preview is on: the previewed clip alone ([`preview::solo`]).
