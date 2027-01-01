@@ -114,7 +114,7 @@ mod tests {
 /// The message box wraps (`message::show`): the text stays inside the panel and the panel inside the screen.
 #[cfg(test)]
 mod message_tests {
-    use eframe::egui::{
+    use egui::{
         self, Color32, Context, RawInput, Rect, Shape, Vec2, epaint::ClippedShape, pos2, vec2,
     };
 

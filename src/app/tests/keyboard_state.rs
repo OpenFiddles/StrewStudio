@@ -5,7 +5,7 @@ use super::editor_wiring::EDITOR_TOP;
 use super::*;
 use crate::song::Event;
 use crate::ui::keyboard::KeyView;
-use eframe::egui::Rect;
+use egui::Rect;
 use honeydew_audio::device::AudioRenderer;
 
 #[test]

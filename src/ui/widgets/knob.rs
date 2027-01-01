@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use eframe::egui::{Align2, Pos2, Rect, Response, Ui, Vec2, vec2};
+use egui::{Align2, Pos2, Rect, Response, Ui, Vec2, vec2};
 
 use super::arc::{FOCUS_GROWTH, pulse};
 use super::curve::{curve_plot, env};
@@ -178,7 +178,7 @@ pub fn graph_knob(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     fn near(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3

@@ -1,7 +1,7 @@
 //! The panel API extensions the module panels need, one small test each.
 
-use eframe::egui::epaint::TextShape;
-use eframe::egui::{self, Event, PointerButton, Pos2, Rect, pos2, vec2};
+use egui::epaint::TextShape;
+use egui::{self, Event, PointerButton, Pos2, Rect, pos2, vec2};
 
 use super::{Rig, U, check, metrics};
 use crate::panels::build::*;

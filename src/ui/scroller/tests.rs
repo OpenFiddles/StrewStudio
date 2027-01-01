@@ -1,6 +1,6 @@
 //! The scroller's laws, frame by frame (60 frames a second, U = 32 points).
 
-use eframe::egui::{
+use egui::{
     Event, Modifiers, MouseWheelUnit, PointerButton, Sense, TouchDeviceId, TouchId, TouchPhase,
     pos2, vec2,
 };
@@ -634,7 +634,7 @@ fn the_lifts_frame_still_tells_whether_the_touch_left_its_calm_zone() {
 fn the_keymaps_zoom_scales_z_by_a_tenth_about_the_views_centre_within_the_zoom_range() {
     // `zoomIn…` z ← z·0.9, `zoomOut…` z ← z·1.1, the anchor fixed, z clamped; Shift picks y (`ui/edit_keys.rs`).
     use crate::ui::edit_keys::tests::tap;
-    use eframe::egui::Key;
+    use egui::Key;
     let (cmd, shift) = (Modifiers::COMMAND, Modifiers::COMMAND | Modifiers::SHIFT);
     let centre = |ax: &Axis| ax.at(ax.view.center());
     let close = |a: f64, b: f64| (a - b).abs() < 1e-9;

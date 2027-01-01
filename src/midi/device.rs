@@ -5,7 +5,7 @@
 use std::any::Any;
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 
-use eframe::egui::Context;
+use egui::Context;
 
 #[cfg(any(target_arch = "wasm32", native_midi, test))]
 use super::MidiMsg;
@@ -279,7 +279,7 @@ mod backend {
     use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::mpsc::SyncSender;
 
-    use eframe::egui::Context;
+    use egui::Context;
     use midir::{Ignore, MidiInput};
 
     use super::{Message, MidiChoice, connect_each, forward};
@@ -355,7 +355,7 @@ mod backend {
     use std::rc::{Rc, Weak};
     use std::sync::mpsc::SyncSender;
 
-    use eframe::egui::Context;
+    use egui::Context;
     use wasm_bindgen::JsCast as _;
     use wasm_bindgen::closure::Closure;
     use wasm_bindgen_futures::JsFuture;

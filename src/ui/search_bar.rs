@@ -35,7 +35,7 @@
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use eframe::egui::{
+use egui::{
     Align, Align2, Color32, Context, Id, Painter, Rect, RichText, Stroke, TextEdit, Ui, pos2, vec2,
 };
 

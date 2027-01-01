@@ -9,7 +9,7 @@
 //!
 //! The drum strips' `Solo`, `REV` and `Poly` are not these but filled discs ([`disc_toggle`]).
 
-use eframe::egui::{Align2, Response, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Align2, Response, Sense, Ui, WidgetInfo, WidgetType};
 
 use super::toggle::flip;
 use super::{Control, hovered, pressed, primary_down_on, toggle_on};

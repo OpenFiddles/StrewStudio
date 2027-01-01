@@ -75,10 +75,14 @@ web-sys = { version = "0.3.106", features = ["Window", "Storage", "BeforeUnloadE
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 eframe = "0.33.3"
+# egui directly, not through eframe: the Android engine build has no eframe, and the
+# engine/app code names egui types everywhere. Same version eframe 0.33.3 re-exports.
+egui = { version = "0.33.3", features = ["accesskit", "default_fonts"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-# NativeActivity does not support eframe's accesskit integration.
-eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "android-native-activity"] }
+# No eframe on Android: Gemini's Compose UI is the only UI, the Rust engine runs headless
+# behind a JNI API (src/android.rs). egui types remain inside the engine for now.
+egui = { version = "0.33.3", default-features = false, features = ["default_fonts"] }
 # The activity handle supplies the private data path and reads bundled sound packs from APK assets.
 android-activity = { version = "0.6.1", features = ["native-activity"] }
 # Already used by CPAL; connects Android's standard text editor to egui fields.
@@ -91,6 +95,7 @@ libc = "0.2"
 # (`src/ios.rs`).
 [target.'cfg(target_os = "ios")'.dependencies]
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "wgpu"] }
+egui = { version = "0.33.3", default-features = false, features = ["default_fonts"] }
 wgpu = { version = "27.0.1", default-features = false, features = ["metal"] }
 objc2 = "0.5.2"
 block2 = "0.5.1"

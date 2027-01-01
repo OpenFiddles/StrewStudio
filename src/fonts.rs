@@ -6,7 +6,7 @@
 //! made every text 2789/2048 ≈ 1.36× too big. `FontTweak` maps the em back so that a `FontId` of `px` has
 //! ascent − descent = `px`; ascent, descent, row height, glyphs and advances all follow it.
 
-use eframe::egui;
+use egui;
 
 /// Makes the app font the first `Proportional` font, and draws every `Proportional` font at the app font's em.
 #[cfg(has_app_font)]
@@ -50,7 +50,7 @@ pub fn install(_ctx: &egui::Context) {}
 
 #[cfg(all(test, has_app_font))]
 mod tests {
-    use eframe::egui::{
+    use egui::{
         self, Align2, Color32, Context, FontId, Rect, TextureId, epaint::Primitive, pos2, vec2,
     };
 

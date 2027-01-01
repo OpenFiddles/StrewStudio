@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{
+use egui::{
     self, Color32, Context, Event, Key, Modifiers, PointerButton, RawInput, Shape, pos2, vec2,
 };
 

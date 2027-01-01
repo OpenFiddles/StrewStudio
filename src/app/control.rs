@@ -6,7 +6,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 use serde::Deserialize;
 use serde_json::{Value, json};

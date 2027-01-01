@@ -10,7 +10,7 @@
 //! Header items are drawn at FontSize 3 and, as in the popup menus, cannot be selected. A pressed cell gets a light
 //! wash (`text` at 10 %) as its press highlight.
 
-use eframe::egui::{Align2, Color32, Id, Pos2, Rect, Response, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Align2, Color32, Id, Pos2, Rect, Response, Sense, Ui, WidgetInfo, WidgetType};
 
 use super::{hovered, primary_down_on, through_index, truncated};
 use crate::metrics::FontSize;
@@ -222,7 +222,7 @@ pub fn item_list_index(ui: &mut Ui, cx: &UiCtx, list: &ItemList, selected: &mut 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{pos2, vec2};
+    use egui::{pos2, vec2};
 
     const T: f32 = 2.0;
 

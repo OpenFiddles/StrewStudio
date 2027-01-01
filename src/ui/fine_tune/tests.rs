@@ -1,4 +1,4 @@
-use eframe::egui::{Color32, Event, Key, Modifiers, Pos2, Shape, epaint::ClippedShape};
+use egui::{Color32, Event, Key, Modifiers, Pos2, Shape, epaint::ClippedShape};
 
 use super::*;
 use crate::metrics::DEFAULT_UI_SCALE;
@@ -230,7 +230,7 @@ impl Rig {
     fn run(&mut self, events: Option<Vec<Event>>, click: Option<Pos2>, drag: Option<(Pos2, Vec2)>) {
         let (value, shown) = (&mut self.value, &mut self.shown);
         *shown = Shown::default();
-        let mut f = |ui: &mut eframe::egui::Ui, cx: &UiCtx| {
+        let mut f = |ui: &mut egui::Ui, cx: &UiCtx| {
             let d = Dialog {
                 title: TITLE,
                 ink: Color32::RED,
@@ -333,7 +333,7 @@ fn a_touch_does_not_jump_and_a_double_tap_resets() {
     // The second touch-down within 0.3 s sets the reset value.
     rig.frame(vec![Event::PointerButton {
         pos: at,
-        button: eframe::egui::PointerButton::Primary,
+        button: egui::PointerButton::Primary,
         pressed: true,
         modifiers: Default::default(),
     }]);
@@ -359,7 +359,7 @@ fn the_close_button_escape_or_a_tap_outside_closes_it_and_a_tap_on_the_box_does_
                 for pressed in [true, false] {
                     rig.frame(vec![Event::PointerButton {
                         pos: at,
-                        button: eframe::egui::PointerButton::Primary,
+                        button: egui::PointerButton::Primary,
                         pressed,
                         modifiers: Default::default(),
                     }]);
@@ -397,7 +397,7 @@ fn the_thumb_is_haloed_while_pressed() {
     assert!(!haloed(&rig));
     rig.frame(vec![Event::PointerButton {
         pos: at,
-        button: eframe::egui::PointerButton::Primary,
+        button: egui::PointerButton::Primary,
         pressed: true,
         modifiers: Default::default(),
     }]);

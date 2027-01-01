@@ -1,6 +1,6 @@
 //! Limiter (ID 28), UIHeight 6 U.
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2};
 use honeydew_audio::analysis::{self, HISTORY, HistoryView};
 
 use super::live_analysis;
@@ -153,7 +153,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 pub(super) mod tests {
-    use eframe::egui::{Shape, pos2, vec2};
+    use egui::{Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;

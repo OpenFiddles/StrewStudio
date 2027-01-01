@@ -1,6 +1,6 @@
 //! The tag slider: Tremolo's `Max` and `Min` beside its display.
 
-use eframe::egui::{Align2, Pos2, Rect, Response, Shape, Stroke, Ui, pos2};
+use egui::{Align2, Pos2, Rect, Response, Shape, Stroke, Ui, pos2};
 
 use super::{Control, Law, drag_control, primary_down_on};
 use crate::metrics::FontSize;
@@ -104,7 +104,7 @@ pub fn tag_slider(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     fn near(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3

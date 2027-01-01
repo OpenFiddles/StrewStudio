@@ -27,9 +27,9 @@
 //!
 //! The panel itself, `SidePanel`, is shared with the preset picker ([`crate::ui::preset_picker`]).
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{
     Align, Align2, Area, Context, Id, Key, LayerId, Order, Pos2, Rect, Sense, TextEdit,
     emath::TSTransform, pos2, vec2,
 };

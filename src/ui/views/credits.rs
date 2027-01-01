@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, message};
 use crate::APP_NAME;
@@ -117,7 +117,7 @@ fn lines(bundle: Option<&Bundle>, loading: &mut bool) -> Vec<String> {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
-    use eframe::egui::{Context, RawInput, Rect, pos2};
+    use egui::{Context, RawInput, Rect, pos2};
 
     use super::*;
     use crate::audio_link::AudioLink;

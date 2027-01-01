@@ -1,7 +1,7 @@
 //! The Save dialog's exports and PROJECT `Quick Render` in the app: the dialog kept from frame to frame, the
 //! render in slices behind the busy screen, the overwrite question, the flashes and the errors.
 
-use eframe::egui::Shape;
+use egui::Shape;
 use honeydew_audio::sample::decode;
 
 use super::*;

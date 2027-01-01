@@ -16,7 +16,7 @@
 
 use std::path::PathBuf;
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, Overlay};
 use crate::panels::cstm::pick_dw_program;

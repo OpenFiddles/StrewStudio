@@ -30,7 +30,7 @@
 //!   the window's end. A fade-out alone also keeps a point on the start at the curve's value (a play from there must not
 //!   keep the 0 the last one ended on). With neither fade and every point at the slot's Level, the envelope goes.
 
-use eframe::egui::{self, Id, Painter, Pos2, Rect, Shape, Stroke, pos2};
+use egui::{self, Id, Painter, Pos2, Rect, Shape, Stroke, pos2};
 use honeydew_audio::drums::LEVEL;
 
 use super::{ClipRef, Clips, FRAME_A, TimeAxis, Touch, end_tick, find, find_mut, wrap};

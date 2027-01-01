@@ -81,9 +81,9 @@ pub mod value;
 use std::collections::HashMap;
 use std::f32::consts::TAU;
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{
     self, Align, Align2, Area, Color32, Id, Key, Margin, Order, Painter, Pos2, Rangef, Rect,
     Response, Sense, Stroke, TextEdit, Ui, pos2, vec2,
 };

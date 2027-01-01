@@ -1,4 +1,4 @@
-use eframe::egui::{Pos2, Vec2, pos2, vec2};
+use egui::{Pos2, Vec2, pos2, vec2};
 
 use super::*;
 use crate::metrics::DEFAULT_UI_SCALE;

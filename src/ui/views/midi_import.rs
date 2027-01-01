@@ -2,7 +2,7 @@
 //! picked. `Import` hands the file and the choices to the app ([`State::take_import`]), which imports them into the
 //! channel whose menu it was as one undo step (`app/tracks.rs`).
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav};
 use crate::project_files::MidiTracks;

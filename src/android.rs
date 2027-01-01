@@ -16,7 +16,7 @@ static ACTIVITY: Mutex<Option<AndroidApp>> = Mutex::new(None);
 static DISPLAY_DPI: AtomicU32 = AtomicU32::new(0);
 static TRACK_SNAPSHOT: Mutex<Option<String>> = Mutex::new(None);
 static TRACK_ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-static TRACK_CONTEXT: Mutex<Option<eframe::egui::Context>> = Mutex::new(None);
+static TRACK_CONTEXT: Mutex<Option<egui::Context>> = Mutex::new(None);
 static LEGACY_UI_REQUESTED: AtomicBool = AtomicBool::new(false);
 static MATERIAL_AUDIO_GESTURE: AtomicBool = AtomicBool::new(false);
 const MAX_TRACK_ACTIONS: usize = 64;
@@ -49,7 +49,7 @@ pub fn publish_track_snapshot(snapshot: String) {
     }
 }
 
-pub fn set_track_context(context: eframe::egui::Context) {
+pub fn set_track_context(context: egui::Context) {
     match TRACK_CONTEXT.lock() {
         Ok(mut latest) => *latest = Some(context),
         Err(error) => eprintln!("Android track context lock failed: {error}"),
@@ -355,10 +355,10 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLeaving(
 /// Back was pressed (Android 13 and up hand it to `HoneydewActivity`'s back callback, not as a key) and waits for
 /// the next frame ([`take_back`]), which [`BACK_WAKE`] asks for.
 static BACK: AtomicBool = AtomicBool::new(false);
-static BACK_WAKE: std::sync::OnceLock<eframe::egui::Context> = std::sync::OnceLock::new();
+static BACK_WAKE: std::sync::OnceLock<egui::Context> = std::sync::OnceLock::new();
 
 /// Back was pressed since the last call. `ctx` is the context a later press wakes.
-pub fn take_back(ctx: &eframe::egui::Context) -> bool {
+pub fn take_back(ctx: &egui::Context) -> bool {
     BACK_WAKE.get_or_init(|| ctx.clone());
     BACK.swap(false, Ordering::AcqRel)
 }
@@ -764,7 +764,7 @@ fn android_main(app: AndroidApp) {
     }
     let options = eframe::NativeOptions {
         android_app: Some(app),
-        viewport: eframe::egui::ViewportBuilder::default().with_app_id("dev.daijro.honeydew"),
+        viewport: egui::ViewportBuilder::default().with_app_id("dev.daijro.honeydew"),
         ..Default::default()
     };
     if let Err(err) = eframe::run_native(

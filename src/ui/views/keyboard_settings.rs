@@ -1,7 +1,7 @@
 //! The keyboard settings panel (icon 48): [`crate::ui::keyboard_settings`]'s panel over the keyboard, its key and
 //! scale those of the song's key lock.
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, Overlay};
 use crate::settings::Settings;

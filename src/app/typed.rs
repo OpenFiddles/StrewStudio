@@ -19,7 +19,7 @@
 //! - **Focus loss** ends every typed note and forgets the held keys: Wayland, macOS and the web send no key-up after
 //!   it. The web page's hide is a focus loss too. A song change ends nothing.
 
-use eframe::egui::{self, Event, Key, Modifiers};
+use egui::{self, Event, Key, Modifiers};
 
 use super::HoneydewApp;
 use crate::keymap::{self, Keymap};

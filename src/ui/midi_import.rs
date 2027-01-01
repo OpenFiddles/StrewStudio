@@ -15,7 +15,7 @@
 //! the Save dialog's render page toggles; `Import` and `Cancel` are its light `SAVE` buttons. Escape and a click
 //! outside the box cancel, as the other dialog boxes close.
 
-use eframe::egui::{Align2, Area, Context, Id, Order, Rect, Sense, pos2, vec2};
+use egui::{Align2, Area, Context, Id, Order, Rect, Sense, pos2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::smf::import::{ImportOpts, Scan};
@@ -271,8 +271,8 @@ pub fn layout(area: Rect, m: &Metrics, rows: usize) -> Layout {
 mod tests {
     use super::*;
     use crate::ui::offscreen::{Offscreen, SCREEN, metrics};
-    use eframe::egui::{Event, Ui};
-    use eframe::egui::{Key, Modifiers};
+    use egui::{Event, Ui};
+    use egui::{Key, Modifiers};
 
     /// Channels 1 and 10 (index 0 and 9) and 3 (index 2): programs, drums, and the default program.
     fn scan(automation: bool) -> Scan {
@@ -306,7 +306,7 @@ mod tests {
             rig
         }
 
-        fn frame(&mut self, events: Vec<Event>) -> Vec<(String, eframe::egui::Color32)> {
+        fn frame(&mut self, events: Vec<Event>) -> Vec<(String, egui::Color32)> {
             let (dialog, action) = (&mut self.dialog, &mut self.action);
             let shapes = self.off.frame(events, &mut |ui: &mut Ui, cx| {
                 *action = dialog.show(ui.ctx(), cx, SCREEN).or(*action);
@@ -314,7 +314,7 @@ mod tests {
             Offscreen::texts(&shapes)
         }
 
-        fn click(&mut self, at: eframe::egui::Pos2) -> Option<MidiImportAction> {
+        fn click(&mut self, at: egui::Pos2) -> Option<MidiImportAction> {
             self.action = None;
             let (dialog, action) = (&mut self.dialog, &mut self.action);
             self.off.click(at, &mut |ui: &mut Ui, cx| {

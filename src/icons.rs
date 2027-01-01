@@ -1,7 +1,7 @@
 //! Vector icons on a 48-unit design grid, drawn in one tint. The app mark uses our logo as a tinted image
 //! ([`logo`]).
 
-use eframe::egui::{self, Color32, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
+use egui::{self, Color32, Pos2, Rect, Shape, Stroke, StrokeKind, Vec2, pos2, vec2};
 
 #[cfg(any(debug_assertions, test))]
 use crate::metrics::FontSize;

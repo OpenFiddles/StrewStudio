@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use super::input::{InputChoice, InputDevice};
 use crate::song::{Channel, ChannelKind, Song};
 
-/// The [`eframe::Storage`] key the inputs are stored under, as one JSON object.
+/// The [`crate::settings::Storage`] key the inputs are stored under, as one JSON object.
 pub const STORAGE_KEY: &str = "honeydew.routingPrefs";
 
 /// An input picked in a channel's `INPUT` menu: the device by name (its place in the list is no lasting id), and its
@@ -62,7 +62,7 @@ fn key(song: [u8; 16], channel: [u8; 16]) -> String {
 
 impl Routing {
     /// The inputs stored in `storage`; none when nothing or garbage is stored.
-    pub fn load(storage: &dyn eframe::Storage) -> Self {
+    pub fn load(storage: &dyn crate::settings::Storage) -> Self {
         let json = storage.get_string(STORAGE_KEY);
         Self(
             json.and_then(|json| serde_json::from_str(&json).ok())
@@ -71,7 +71,7 @@ impl Routing {
     }
 
     /// Writes the inputs to `storage`. The caller flushes it.
-    pub fn save(&self, storage: &mut dyn eframe::Storage) {
+    pub fn save(&self, storage: &mut dyn crate::settings::Storage) {
         let json = serde_json::to_string(&self.0).expect("plain data always serialises");
         storage.set_string(STORAGE_KEY, json);
     }
@@ -110,7 +110,7 @@ mod tests {
     #[derive(Default)]
     struct Mem(HashMap<String, String>);
 
-    impl eframe::Storage for Mem {
+    impl crate::settings::Storage for Mem {
         fn get_string(&self, key: &str) -> Option<String> {
             self.0.get(key).cloned()
         }
@@ -193,7 +193,7 @@ mod tests {
         // Nothing or garbage stored: none.
         assert_eq!(Routing::load(&Mem::default()), Routing::default());
         let mut garbage = Mem::default();
-        eframe::Storage::set_string(&mut garbage, STORAGE_KEY, "[1, 2".into());
+        crate::settings::Storage::set_string(&mut garbage, STORAGE_KEY, "[1, 2".into());
         assert_eq!(Routing::load(&garbage), Routing::default());
     }
 

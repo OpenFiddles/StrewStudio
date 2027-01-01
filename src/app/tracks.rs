@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use honeydew_audio::device::AudioCommand;
 
-use eframe::egui;
+use egui;
 
 use super::HoneydewApp;
 use crate::project_files::{MESSAGE_TAG, PresetSource};

@@ -18,7 +18,7 @@
 
 use std::collections::BTreeMap;
 
-use eframe::egui::{Align2, Color32, Id, Pos2, Rect, Sense, Ui, pos2, vec2};
+use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Ui, pos2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::song::chords::{Chord, ChordSet, STRIPS};
@@ -642,7 +642,7 @@ mod tests {
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::ui::offscreen::Offscreen;
-    use eframe::egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+    use egui::{Event, PointerButton, TouchDeviceId, TouchId, TouchPhase};
 
     const U: f32 = 32.0;
     /// A tall chord keyboard: 440 points, so the six cells are 67.33 points each above a label row at 508.

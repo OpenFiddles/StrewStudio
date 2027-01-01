@@ -140,8 +140,8 @@ fn with<R>(f: impl FnOnce(&mut Host) -> R) -> R {
 
 /// At the app's start: a plugin that wants the app thread wakes `ctx`'s loop, the cached scan (`cache`, the settings
 /// store's [`super::CACHE_KEY`]) is listed, and new or changed files are scanned in the background ([`rescan_folders`]).
-pub fn start(ctx: &eframe::egui::Context, cache: Option<String>, folders: &[String]) {
-    static CTX: OnceLock<eframe::egui::Context> = OnceLock::new();
+pub fn start(ctx: &egui::Context, cache: Option<String>, folders: &[String]) {
+    static CTX: OnceLock<egui::Context> = OnceLock::new();
     let _ = CTX.set(ctx.clone());
     fn wake() {
         if let Some(ctx) = CTX.get() {

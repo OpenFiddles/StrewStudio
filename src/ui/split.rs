@@ -20,7 +20,7 @@
 //! resizes the split, and (PR #87) a sideways drag moves the ribbon along the band, out of the way of the editor's
 //! tabs (its place is kept in `Settings`).
 
-use eframe::egui::{Color32, CornerRadius, Id, Painter, Rect, Sense, Ui, pos2, vec2};
+use egui::{Color32, CornerRadius, Id, Painter, Rect, Sense, Ui, pos2, vec2};
 
 use crate::icons::{IconId, draw_icon};
 use crate::metrics::Metrics;
@@ -319,7 +319,7 @@ pub fn split_rects(view: Rect, f: f32, m: &Metrics) -> (Rect, Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{Event, PointerButton, Pos2, Rangef, pos2, vec2};
+    use egui::{Event, PointerButton, Pos2, Rangef, pos2, vec2};
 
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::ui::offscreen::Offscreen;
@@ -363,11 +363,11 @@ mod tests {
     #[test]
     fn on_a_short_view_the_editor_keeps_its_3_u_and_the_playlist_gives_way() {
         let m = metrics(1.0);
-        let short = Rect::from_min_size(pos2(0.0, 0.0), eframe::egui::vec2(400.0, 160.0));
+        let short = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(400.0, 160.0));
         let (playlist, editor) = split_rects(short, 1.0, &m);
         assert_eq!(editor.height(), 96.0);
         assert_eq!(playlist.height(), 160.0 - 96.0 - 4.0);
-        let tiny = Rect::from_min_size(pos2(0.0, 0.0), eframe::egui::vec2(400.0, 50.0));
+        let tiny = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(400.0, 50.0));
         // No room for the playlist: the editor fills the view, with no gap.
         let (playlist, editor) = split_rects(tiny, 1.0, &m);
         assert_eq!((playlist.height(), editor.height()), (0.0, 50.0));

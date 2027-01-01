@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
 use block2::{Block, RcBlock};
-use eframe::egui::SafeAreaInsets;
-use eframe::egui::epaint::MarginF32;
+use egui::SafeAreaInsets;
+use egui::epaint::MarginF32;
 use objc2::rc::{Allocated, Retained};
 use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol};
 use objc2::{ClassType, DeclaredClass, class, declare_class, msg_send, msg_send_id, mutability};
@@ -550,10 +550,10 @@ fn interface_orientation() -> isize {
 }
 
 /// The screen's size in points, as it is turned: the self-test's check that the app covers it.
-pub fn screen_size() -> eframe::egui::Vec2 {
+pub fn screen_size() -> egui::Vec2 {
     let bounds: CGRect = unsafe {
         let screen: Retained<AnyObject> = msg_send_id![class!(UIScreen), mainScreen];
         msg_send![&screen, bounds]
     };
-    eframe::egui::vec2(bounds.size.width as f32, bounds.size.height as f32)
+    egui::vec2(bounds.size.width as f32, bounds.size.height as f32)
 }

@@ -67,7 +67,7 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{
+use egui::{
     Align2, Color32, DragValue, Id, Pos2, Rect, Response, Sense, Shape, TextEdit, Ui, UiBuilder,
     WidgetInfo, WidgetType, vec2,
 };
@@ -1526,7 +1526,7 @@ fn popup_id() -> Id {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{self, Event, PointerButton, RawInput, pos2, vec2};
+    use egui::{self, Event, PointerButton, RawInput, pos2, vec2};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

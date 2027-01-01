@@ -1,7 +1,7 @@
 //! Small round buttons, the shared close X and the captioned transport button. Callers draw the content (icon, glyph
 //! or text) into the returned response's rect. Every interactive widget takes an explicit [`Id`].
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, FontId, Id, Pos2, Rect, Response, Sense, Stroke, Vec2, vec2,
 };
 
@@ -288,7 +288,7 @@ pub fn captioned_button(
 mod tests {
     use super::*;
     use crate::ui::offscreen::Offscreen;
-    use eframe::egui::{Event, Key, pos2};
+    use egui::{Event, Key, pos2};
 
     const CENTER: Pos2 = pos2(100.0, 100.0);
     const D: f32 = 40.0;

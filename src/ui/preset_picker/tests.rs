@@ -1,8 +1,8 @@
 use std::cell::Cell;
 use std::io;
 
-use eframe::egui::epaint::ClippedShape;
-use eframe::egui::{
+use egui::epaint::ClippedShape;
+use egui::{
     self, Color32, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2,
 };
 
@@ -1668,7 +1668,7 @@ fn our_bank_lists_after_default_in_index_order_and_gives_way_to_the_original_con
 
 use crate::sample_cache::Waveform;
 use crate::ui::picker_preview::{LOADING, Play, SampleStrip, Sound};
-use eframe::egui::{TouchDeviceId, TouchId, TouchPhase};
+use egui::{TouchDeviceId, TouchId, TouchPhase};
 
 const A_ROOM: &str = "My Presets/Reverb/A Room.flmpst";
 

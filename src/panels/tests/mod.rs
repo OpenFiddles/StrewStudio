@@ -1,4 +1,4 @@
-use eframe::egui::{self, Context, Event, PointerButton, Pos2, RawInput, pos2, vec2};
+use egui::{self, Context, Event, PointerButton, Pos2, RawInput, pos2, vec2};
 
 use super::build::*;
 use super::*;

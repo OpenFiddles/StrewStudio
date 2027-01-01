@@ -1,6 +1,6 @@
 //! Screens and small widgets, all custom-painted.
 
-use eframe::egui;
+use egui;
 
 use crate::metrics::Metrics;
 use crate::theme::Theme;

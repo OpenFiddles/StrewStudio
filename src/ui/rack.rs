@@ -37,7 +37,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{
+use egui::{
     Align2, Area, Color32, CornerRadius, Event, FontId, Id, Mesh, Order, Painter, Pos2, Rangef,
     Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
@@ -2371,7 +2371,7 @@ impl RackPanel {
         // The dialog opens on a tap, a long press (mouse or touch) or a secondary click. Issue #68: an
         // instrument's level popup on a tap too, as an effect's.
         let long = gesture::long_press(ui, &mut r, m);
-        if r.clicked_by(eframe::egui::PointerButton::Secondary) || long || r.clicked() {
+        if r.clicked_by(egui::PointerButton::Secondary) || long || r.clicked() {
             self.dialog = Some((id, icon.center()));
         }
         // Truncated, keeping 5 tail characters.

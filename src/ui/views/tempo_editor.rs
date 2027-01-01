@@ -3,7 +3,7 @@
 //! Every tempo change here is one undo step (a step button, a `TAP` group, a turn of the dial), and closing the dialog
 //! adds none. The undo history is never cleared, tempo-synced audio clips or not.
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav};
@@ -77,7 +77,7 @@ mod tests {
     use crate::ui::main_screen::Regions;
     use crate::ui::offscreen::{Offscreen, SCREEN};
     use crate::ui::views::SongEdit;
-    use eframe::egui::vec2;
+    use egui::vec2;
 
     /// The tempo editor on a 140 BPM song with one SYNC-on audio clip (ratio 1.5), a frame at a time.
     struct Rig {

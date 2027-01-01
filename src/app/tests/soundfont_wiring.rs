@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use eframe::egui::Id;
+use egui::Id;
 
 use super::rack_wiring::{close_picker, picker_root, worker_done};
 use super::*;

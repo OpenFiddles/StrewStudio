@@ -6,7 +6,7 @@
 //! with a 1 px `text` α 0.15 outline, padded 0.4 U × 0.2 U. A control with no value text has none. Settings' `Show
 //! value while dragging` turns it off ([`set_shown`]).
 
-use eframe::egui::{Context, Id, LayerId, Order, Pos2, Rect, Stroke, StrokeKind, Vec2, pos2, vec2};
+use egui::{Context, Id, LayerId, Order, Pos2, Rect, Stroke, StrokeKind, Vec2, pos2, vec2};
 
 use crate::metrics::FontSize;
 use crate::ui::UiCtx;

@@ -1,7 +1,7 @@
 //! The navigation scaffold's corners: a note held across a view or overlay change, the shortcuts
 //! under the Save dialog, a message over the dialog, and tagged answers between two askers.
 
-use eframe::egui::{Key, Modifiers};
+use egui::{Key, Modifiers};
 
 use super::*;
 use crate::project_files::{FileProvider, NEWER_TAG, Pick};

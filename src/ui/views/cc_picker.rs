@@ -3,7 +3,7 @@
 //! number or name. A pick closes it and is the app's ([`State::picked`]). The X, a click outside, Escape or the channel
 //! being gone close it.
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav};
 use crate::song::{AutomationTarget, ChannelParams};

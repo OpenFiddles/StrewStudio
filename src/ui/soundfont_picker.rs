@@ -15,7 +15,7 @@
 
 use std::path::PathBuf;
 
-use eframe::egui::{Color32, Context, Id, Pos2};
+use egui::{Color32, Context, Id, Pos2};
 
 use crate::project_files::{SF2_EXT, SOUNDFONT_EXTS, is_sfz};
 use crate::settings::Settings;
@@ -287,8 +287,8 @@ fn matching(patches: &[Preset], query: &str, sort: PatchOrdering) -> Vec<usize> 
 mod tests {
     use std::path::Path;
 
-    use eframe::egui::epaint::ClippedShape;
-    use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2};
+    use egui::epaint::ClippedShape;
+    use egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, FontSize, Metrics};

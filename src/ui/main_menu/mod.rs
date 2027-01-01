@@ -12,7 +12,7 @@
 //! CREATOR page there ([`theme_creator`]), with SETTINGS still underlined and the app behind undimmed. `Help` opens
 //! the Help menu.
 
-use eframe::egui::{
+use egui::{
     Align, Align2, Color32, Id, Painter, Pos2, Rect, Response, RichText, Sense, Stroke, TextEdit,
     Ui, emath::TSTransform, pos2, vec2,
 };
@@ -194,7 +194,7 @@ pub const HELP_LINKS: [(&str, &str); 2] = [
 ];
 
 /// The Help menu at `at`: `What's new` (item 0), then [`HELP_LINKS`].
-fn help_menu(ctx: &eframe::egui::Context, cx: &UiCtx, id: Id, at: Pos2) -> PopupResult<usize> {
+fn help_menu(ctx: &egui::Context, cx: &UiCtx, id: Id, at: Pos2) -> PopupResult<usize> {
     let labels = std::iter::once("What's new").chain(HELP_LINKS.iter().map(|l| l.0));
     let items: Vec<PopupItem<usize>> = (labels.enumerate())
         .map(|(row, label)| PopupItem::new(row, 0, row, label))
@@ -549,7 +549,7 @@ impl MainMenu {
         let top = room.center().y - name.size().y / 2.0;
         // The version's baseline on the name's.
         let baseline =
-            |g: &eframe::egui::Galley| (g.rows[0].row.glyphs.first()).map_or(0.0, |gl| gl.pos.y);
+            |g: &egui::Galley| (g.rows[0].row.glyphs.first()).map_or(0.0, |gl| gl.pos.y);
         let version_top = top + baseline(&name) - baseline(&version);
         let name_w = name.size().x;
         painter.galley(pos2(x, top), name, text);

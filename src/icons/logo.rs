@@ -2,7 +2,7 @@
 //! tinted image: the one-colour silhouette of the coloured app icon (`honeydew.svg`). Each egui context loads a
 //! rasterisation once, the first time it draws the logo at that size.
 
-use eframe::egui::{
+use egui::{
     Color32, ColorImage, Context, Id, Rect, Shape, TextureHandle, TextureOptions, pos2,
 };
 
@@ -73,7 +73,7 @@ pub(super) fn logo_shape(ctx: &Context, square: Rect, color: Color32) -> Shape {
 mod tests {
     use super::*;
     use crate::icons::{IconId, painted_shapes};
-    use eframe::egui::vec2;
+    use egui::vec2;
 
     #[test]
     fn every_rasterisation_decodes_at_its_size() {

@@ -1,7 +1,7 @@
 //! The browsers' search bar in the app: `startSearch` (Ctrl+F) acts only in a browser that has the keyboard focus,
 //! Escape hides the bar before it closes the picker, and each opening starts with the search reset.
 
-use eframe::egui::{Event, Id, Key, Modifiers};
+use egui::{Event, Id, Key, Modifiers};
 
 use super::rack_wiring::BROWSER;
 use super::*;

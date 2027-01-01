@@ -13,7 +13,7 @@
 use std::f32::consts::{FRAC_PI_8, TAU};
 use std::path::Path;
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
 
 use crate::flm::chunk::ContentPath;
 use crate::panels::build::*;
@@ -888,7 +888,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::epaint::ColorMode;
+    use egui::epaint::ColorMode;
 
     use super::*;
     use crate::panels::place;

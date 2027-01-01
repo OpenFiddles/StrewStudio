@@ -7,7 +7,7 @@
 //! The popup can run over several columns ([`Control::column_len`], the Arpeggiator's 3 × 8) and show items that
 //! cannot be picked ([`Control::disabled_items`], the Scale's `Custom`); the chevrons skip those.
 
-use eframe::egui::{
+use egui::{
     Align2, Id, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, WidgetInfo, WidgetType, pos2,
 };
 
@@ -254,7 +254,7 @@ fn paint(ui: &Ui, cx: &UiCtx, c: &Control, item: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{pos2, vec2};
+    use egui::{pos2, vec2};
 
     fn near(a: Pos2, b: Pos2) -> bool {
         (a - b).length() < 1e-3
@@ -329,7 +329,7 @@ mod tests {
     fn a_grid_spinner_builds_its_popup_only_while_it_is_open() {
         use crate::ui::offscreen::Offscreen;
         use crate::ui::widgets::Control;
-        use eframe::egui::Color32;
+        use egui::Color32;
 
         let rect = Rect::from_min_size(pos2(100.0, 100.0), vec2(96.0, 128.0));
         let mut screen = Offscreen::new();

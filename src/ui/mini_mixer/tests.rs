@@ -1,7 +1,7 @@
 //! The header column and its expanded mini mixer.
 
-use eframe::egui::epaint::ClippedShape;
-use eframe::egui::{Color32, Event, Modifiers, PointerButton, Pos2, Rect, Shape, pos2, vec2};
+use egui::epaint::ClippedShape;
+use egui::{Color32, Event, Modifiers, PointerButton, Pos2, Rect, Shape, pos2, vec2};
 use honeydew_audio::MeterSnapshot;
 use honeydew_audio::device::{ModuleKey, ModuleMeter};
 

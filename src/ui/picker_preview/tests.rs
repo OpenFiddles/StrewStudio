@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use eframe::egui::{pos2, vec2};
+use egui::{pos2, vec2};
 use honeydew_audio::sample::SampleData;
 
 use super::*;

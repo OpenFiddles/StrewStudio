@@ -1,6 +1,6 @@
 //! The Modules browser, adding to a channel's rack.
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, Overlay, preset_picker};
 use crate::plugins;

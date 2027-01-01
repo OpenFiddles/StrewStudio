@@ -40,7 +40,7 @@ const RECT: Rect = Rect {
     max: pos2(196.0, 132.0),
 };
 
-use eframe::egui::Ui;
+use egui::Ui;
 
 #[test]
 fn truncated_text_ends_in_three_ascii_periods_and_keeps_k_tail_characters() {

@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use eframe::egui::{Color32, Id, Painter, Pos2, Response, Shape, Stroke, Ui, vec2};
+use egui::{Color32, Id, Painter, Pos2, Response, Shape, Stroke, Ui, vec2};
 
 use super::knob::{WASH, ring, value_width};
 use super::text::fit_only;
@@ -247,7 +247,7 @@ pub fn arc_slider(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     fn near(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3

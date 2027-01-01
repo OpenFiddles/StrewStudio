@@ -18,7 +18,7 @@
 
 use std::any::Any;
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{HoneydewApp, START_ON_RELEASE, audio_gesture, typed};

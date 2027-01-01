@@ -18,8 +18,8 @@
 //! ([`MainMenuAction::SaveTheme`], [`MainMenuAction::ExportTheme`]) and picks the one `Import` reads
 //! ([`MainMenuAction::ImportTheme`], [`super::MainMenu::theme_imported`]).
 
-use eframe::egui::ecolor::{hsv_from_rgb, rgb_from_hsv};
-use eframe::egui::{
+use egui::ecolor::{hsv_from_rgb, rgb_from_hsv};
+use egui::{
     Align2, Id, Mesh, Painter, Pos2, Rangef, Rect, Sense, Shape, Stroke, StrokeKind, TextEdit, Ui,
     lerp, pos2, vec2,
 };

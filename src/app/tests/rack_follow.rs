@@ -2,7 +2,7 @@
 //! A delete that makes another channel current shows that channel's rack as opening it there would, swapped in place
 //! (no new slide) and with no edit; the master's too once it is current.
 
-use eframe::egui::Id;
+use egui::Id;
 
 use super::rack_wiring::{instance_id, layout, with_effects};
 use super::*;

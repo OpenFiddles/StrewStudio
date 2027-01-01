@@ -1,4 +1,4 @@
-use eframe::egui::{Pos2, Rect, pos2};
+use egui::{Pos2, Rect, pos2};
 
 use super::notes::*;
 use crate::song::{ChannelKind, Event, Lane, LaneKind, PPQ, Song, TimeSig};
@@ -1001,12 +1001,12 @@ fn the_normal_generator_has_mean_0_and_deviation_1_and_differs_by_seed() {
 // ---- the component, offscreen ----
 
 mod component {
-    use eframe::egui::{
+    use egui::{
         self, Context, Event as In, Modifiers, MouseWheelUnit, PointerButton, Pos2, Rangef,
         RawInput, Rect, Vec2, pos2, vec2,
     };
 
-    use eframe::egui::{TouchDeviceId, TouchId, TouchPhase};
+    use egui::{TouchDeviceId, TouchId, TouchPhase};
 
     use super::{U, n, spans};
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
@@ -4252,7 +4252,7 @@ mod component {
 // ---- the grid background ----
 
 mod grid {
-    use eframe::egui::{Color32, Context, LayerId, RawInput, Rect, Shape, pos2};
+    use egui::{Color32, Context, LayerId, RawInput, Rect, Shape, pos2};
 
     use super::n;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
@@ -4269,7 +4269,7 @@ mod grid {
     /// tick 0 at its left edge, key 72's row on top: its filled rects, the grid, U and the geometry.
     fn painted(
         ppp: f32,
-        paint: &dyn Fn(&eframe::egui::Painter, Rect, &Geom, &UiCtx),
+        paint: &dyn Fn(&egui::Painter, Rect, &Geom, &UiCtx),
     ) -> (Vec<(Rect, Color32)>, Rect, f32, Geom) {
         let m = Metrics::from_pixels_per_point(ppp, DEFAULT_UI_SCALE);
         let u = m.u(1.0);

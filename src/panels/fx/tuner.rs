@@ -2,7 +2,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
 use honeydew_audio::analysis;
 
@@ -676,7 +676,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::epaint::ColorMode;
+    use egui::epaint::ColorMode;
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
@@ -1131,7 +1131,7 @@ mod tests {
             theme: &theme,
             m: &m,
         };
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         let mut shapes = Vec::new();
         for k in 0..5u32 {
             let feed = (MeterSnapshot::default(), vec![k as f32, 440.0]);
@@ -1233,7 +1233,7 @@ mod tests {
         };
         // MIDI 60 at A = 440 Hz; the card's octave offset 0 (off) and 1 (on).
         for (offset, want) in [(0, "C5"), (1, "C4")] {
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let mut shapes = Vec::new();
             for k in 0..5u32 {
                 let feed = (MeterSnapshot::default(), vec![k as f32, hz(60.0)]);

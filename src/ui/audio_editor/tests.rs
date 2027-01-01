@@ -1,8 +1,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use eframe::egui::epaint::ClippedShape;
-use eframe::egui::{Color32, Pos2, Rect, Shape, UiBuilder, Vec2, pos2, vec2};
+use egui::epaint::ClippedShape;
+use egui::{Color32, Pos2, Rect, Shape, UiBuilder, Vec2, pos2, vec2};
 use honeydew_audio::sample::{SampleData, SampleMeta};
 use honeydew_audio::sample_edit::peaks;
 

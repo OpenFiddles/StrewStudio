@@ -3,7 +3,7 @@
 //! ([`crate::ui::views::section_settings`]). The ruler's region menu ends with `Section…`, which makes the range's
 //! section ([`crate::song::Song::section_at`]).
 
-use eframe::egui::{Align2, Painter, Pos2, Rect, Ui, pos2, vec2};
+use egui::{Align2, Painter, Pos2, Rect, Ui, pos2, vec2};
 
 use crate::metrics::FontSize;
 use crate::song::Section;

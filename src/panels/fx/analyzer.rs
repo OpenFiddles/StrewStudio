@@ -32,7 +32,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use eframe::egui::{
+use egui::{
     Color32, Id, Mesh, Painter, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use honeydew_audio::analysis::{self, AnalyzerView, analyzer as engine};
@@ -773,7 +773,7 @@ impl Graphs {
     /// rectangle; a press within 0.6 U of a handle drags it, one inside the selection moves it, within the view's
     /// minimum size and the full range. The scope's keeps its left edge at 0 and its amplitude symmetric, and its
     /// trigger handle moves the trigger.
-    fn overlay_input(&mut self, plot: &eframe::egui::Response, view: View, p: Rect, u: f32) {
+    fn overlay_input(&mut self, plot: &egui::Response, view: View, p: Rect, u: f32) {
         let handles = self.handles(view, p);
         let graph = &mut self.graphs[view as usize];
         if plot.double_clicked() {
@@ -1834,7 +1834,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod live {
-    use eframe::egui::Shape;
+    use egui::Shape;
     use honeydew_audio::{AudioEffect, MeterSnapshot, ProcessContext};
 
     use super::*;
@@ -2070,7 +2070,7 @@ mod live {
     }
 
     /// The longest path drawn: a view's curve (the buttons' icons are short).
-    fn longest_path(shapes: &[Shape]) -> eframe::egui::epaint::PathShape {
+    fn longest_path(shapes: &[Shape]) -> egui::epaint::PathShape {
         (shapes.iter())
             .filter_map(|s| match s {
                 Shape::Path(p) => Some(p.clone()),
@@ -2129,7 +2129,7 @@ mod live {
 
     /// An Analyzer card in an offscreen context at U = 32 (ppp 1), the rack posting `slab` each frame (`None`: none).
     struct Card {
-        ctx: eframe::egui::Context,
+        ctx: egui::Context,
         module: ModuleInstance,
         state: PanelState,
         time: f64,
@@ -2147,7 +2147,7 @@ mod live {
     impl Card {
         fn new(tab: usize, settings: &[(u32, f32)], slab: Option<Vec<f32>>) -> Card {
             let mut card = Card {
-                ctx: eframe::egui::Context::default(),
+                ctx: egui::Context::default(),
                 module: ModuleInstance::new(26, 2),
                 state: PanelState {
                     tab,
@@ -2163,10 +2163,10 @@ mod live {
             card
         }
 
-        fn frame(&mut self, events: Vec<eframe::egui::Event>) {
+        fn frame(&mut self, events: Vec<egui::Event>) {
             use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
             self.time += 1.0 / 60.0;
-            let raw = eframe::egui::RawInput {
+            let raw = egui::RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))),
                 time: Some(self.time),
                 events,
@@ -2182,7 +2182,7 @@ mod live {
             let (module, state, slab, ui_id) =
                 (&mut self.module, &mut self.state, &self.slab, &mut self.ui);
             let output = self.ctx.run(raw, |ctx| {
-                eframe::egui::CentralPanel::default().show(ctx, |ui| {
+                egui::CentralPanel::default().show(ctx, |ui| {
                     crate::panels::set_text_env(ctx, 120.0, 48_000.0);
                     let feed = slab.as_deref().map(|s| (MeterSnapshot::default(), s));
                     crate::panels::post_feed(ui, module.instance_id, feed);
@@ -2194,16 +2194,16 @@ mod live {
         }
 
         fn button(&mut self, at: Pos2, pressed: bool) {
-            self.frame(vec![eframe::egui::Event::PointerButton {
+            self.frame(vec![egui::Event::PointerButton {
                 pos: at,
-                button: eframe::egui::PointerButton::Primary,
+                button: egui::PointerButton::Primary,
                 pressed,
                 modifiers: Default::default(),
             }]);
         }
 
         fn move_to(&mut self, at: Pos2) {
-            self.frame(vec![eframe::egui::Event::PointerMoved(at)]);
+            self.frame(vec![egui::Event::PointerMoved(at)]);
         }
 
         fn click(&mut self, at: Pos2) {
@@ -2597,7 +2597,7 @@ mod live {
             crate::panels::cstm::cstm_from_settings(26, &Default::default(), None).unwrap();
         blob[76..80].copy_from_slice(&0.75f32.to_le_bytes());
         let mut card = Card::new(1, &[], None);
-        card.ctx = eframe::egui::Context::default();
+        card.ctx = egui::Context::default();
         card.module.file.custom_data = Some(blob);
         card.frame(vec![]);
         assert_eq!(card.graphs().trigger, 0.75);

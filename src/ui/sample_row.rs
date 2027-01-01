@@ -15,7 +15,7 @@
 //! while a slider drags and final (one undo step and an engine rebuild, which re-renders the pitch) on its release or
 //! a toggle's click.
 
-use eframe::egui::{Color32, Id, Rect, Ui, pos2, vec2};
+use egui::{Color32, Id, Rect, Ui, pos2, vec2};
 
 use super::UiCtx;
 use super::keyboard_settings::pads_rect;

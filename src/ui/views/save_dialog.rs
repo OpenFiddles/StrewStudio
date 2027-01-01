@@ -4,7 +4,7 @@
 //! [`crate::project_files::ProjectFiles::save_preset`]; and the audio editor's `New sample name` dialog,
 //! `Overlay::SampleName`, naming the edited sample for the app.
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, audio_editor};
 use crate::project_files::PresetKind;

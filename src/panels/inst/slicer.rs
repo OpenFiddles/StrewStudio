@@ -18,7 +18,7 @@
 
 use std::sync::{Arc, Weak};
 
-use eframe::egui::{Color32, Context, Id, Mesh, Rect, Sense, Ui};
+use egui::{Color32, Context, Id, Mesh, Rect, Sense, Ui};
 use honeydew_audio::sample::SampleData;
 use honeydew_audio::sample_edit::peaks;
 
@@ -299,7 +299,7 @@ mod tests {
     #[test]
     fn the_waveform_draws_a_line_at_each_slice_start() {
         use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
-        use eframe::egui::{CentralPanel, Shape};
+        use egui::{CentralPanel, Shape};
         let mut song = crate::song::Song::default();
         song.add_channel(crate::song::ChannelKind::Synth(
             crate::song::SynthKind::Slicer,
@@ -330,8 +330,8 @@ mod tests {
         };
         let text = theme.colors.text.to_color32();
         let rect = Rect::from_min_size(
-            eframe::egui::pos2(10.0, 20.0),
-            eframe::egui::vec2(400.0, 100.0),
+            egui::pos2(10.0, 20.0),
+            egui::vec2(400.0, 100.0),
         );
         let ctx = Context::default();
         let mut state = PanelState::new(&panel().unwrap());

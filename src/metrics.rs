@@ -3,7 +3,7 @@
 //! All layout is expressed in `U`. `U` is defined in device pixels; egui lays out in points, so [`Metrics`] converts
 //! once per frame and hands out point values.
 
-use eframe::egui;
+use egui;
 
 /// The legacy `uiscale` setting's factor for each index, read once to migrate it to a percent.
 pub const UI_SCALE_FACTORS: [f32; 9] = [0.75, 1.0, 1.25, 1.5, 0.9, 1.1, 1.75, 2.0, 0.6];

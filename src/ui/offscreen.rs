@@ -1,7 +1,7 @@
 //! Test rig for the transport components: each call runs one egui frame in an offscreen context, with synthetic
 //! pointer input and its own clock. `U` = 32 points (ppp 1).
 
-use eframe::egui::{
+use egui::{
     self, CentralPanel, Context, Event, Frame, Modifiers, PointerButton, Pos2, RawInput, Rect, Ui,
     Vec2, epaint::ClippedShape, pos2,
 };

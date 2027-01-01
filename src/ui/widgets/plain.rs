@@ -2,7 +2,7 @@
 //! has no widget: its leaf only takes layout space.
 //! Graph displays use the display placeholder.
 
-use eframe::egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui};
+use egui::{Align2, Color32, Rect, Stroke, StrokeKind, Ui};
 
 use crate::metrics::FontSize;
 use crate::ui::UiCtx;

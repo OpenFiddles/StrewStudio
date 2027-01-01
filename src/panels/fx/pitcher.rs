@@ -1,6 +1,6 @@
 //! Pitcher (ID 25), UIHeight 8 U. Pages `Basic` (0) and `Advanced` (1).
 
-use eframe::egui::{Color32, Id, Rect, Ui, pos2, vec2};
+use egui::{Color32, Id, Rect, Ui, pos2, vec2};
 use honeydew_audio::analysis;
 
 use super::leveller::animate;
@@ -386,7 +386,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, pos2, vec2};
+    use egui::{Shape, pos2, vec2};
 
     use super::*;
     use crate::panels::fx::limiter::tests::metrics;
@@ -517,7 +517,7 @@ mod tests {
                 theme: &theme,
                 m: &cx_m,
             };
-            let out = eframe::egui::Context::default().run(Default::default(), |ctx| {
+            let out = egui::Context::default().run(Default::default(), |ctx| {
                 let ui = Ui::new(ctx.clone(), Id::new("panel"), Default::default());
                 crate::panels::post_feed(&ui, 2, Some((MeterSnapshot::default(), &feed)));
                 let module = ModuleInstance::new(25, 2);

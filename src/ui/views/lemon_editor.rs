@@ -4,7 +4,7 @@
 //! sample picker opens over it). The close X or `close` (Escape, Back) closes it, once the editor's own menu or type-in
 //! box is gone.
 
-use eframe::egui::{self, Area, Id, LayerId, Order, Rect, Sense, Vec2, pos2, vec2};
+use egui::{self, Area, Id, LayerId, Order, Rect, Sense, Vec2, pos2, vec2};
 
 use super::{AppCtx, Nav, Overlay};
 use crate::icons::{IconId, draw_icon};

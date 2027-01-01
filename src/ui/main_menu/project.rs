@@ -24,7 +24,7 @@
 //!   Comment) lock as the link does.
 //! - `Open` shows whenever the link is non-empty, locked or not.
 
-use eframe::egui::{Align2, Id, Pos2, Rect, TextEdit, Ui, pos2, vec2};
+use egui::{Align2, Id, Pos2, Rect, TextEdit, Ui, pos2, vec2};
 
 use super::{
     Circle, CircleStyle, MainMenuAction, PAD, circle_button, light_button, scroll, text_field,

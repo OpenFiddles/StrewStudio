@@ -110,9 +110,9 @@ pub(crate) mod ruler;
 
 use std::collections::{BTreeSet, HashMap};
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{
     self, Align2, Area, Color32, Context, Id, Key, Order, Painter, Pos2, Rangef, Rect, Response,
     Sense, Ui, pos2, vec2,
 };

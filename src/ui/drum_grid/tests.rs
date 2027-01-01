@@ -1,4 +1,4 @@
-use eframe::egui::{Pos2, Rect, pos2};
+use egui::{Pos2, Rect, pos2};
 
 use super::edit::*;
 use super::*;
@@ -57,7 +57,7 @@ fn the_horizontal_scroll_range_is_twice_the_clip_length() {
             zoom: 1.0 / 128.0,
             range: [0.0, 2.0 * loop_beats],
             zoom_range: [1.0 / 128.0; 2],
-            view: eframe::egui::Rangef::new(0.0, grid_w),
+            view: egui::Rangef::new(0.0, grid_w),
         }
         .max()
     };
@@ -650,7 +650,7 @@ fn the_pop_in_scales_from_nothing_past_full_size_and_settles() {
 
 // Offscreen egui: the view in a real context, driven by synthetic input. Each action is applied to the song.
 
-use eframe::egui::{self, Color32, Context, Modifiers, PointerButton, RawInput, Vec2, vec2};
+use egui::{self, Color32, Context, Modifiers, PointerButton, RawInput, Vec2, vec2};
 
 use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
 use crate::song::{Channel, ChannelKind, DrumGrid, Song};

@@ -37,7 +37,7 @@
 
 use std::f32::consts::PI;
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Sense, Ui, Vec2, pos2};
+use egui::{Color32, Id, Pos2, Rect, Sense, Ui, Vec2, pos2};
 
 use crate::metrics::Metrics;
 use crate::panels::build::*;
@@ -415,7 +415,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Event, PointerButton, Shape, pos2, vec2};
+    use egui::{Event, PointerButton, Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
@@ -834,7 +834,7 @@ mod tests {
     }
 
     /// Band `k`'s disc in the last frame.
-    fn disc(rig: &Rig, k: usize) -> eframe::egui::epaint::CircleShape {
+    fn disc(rig: &Rig, k: usize) -> egui::epaint::CircleShape {
         let h = handle(rig, k);
         (rig.shapes.iter())
             .find_map(|c| match &c.shape {
@@ -902,7 +902,7 @@ mod tests {
 
     #[test]
     fn a_touch_held_still_past_a_long_press_still_drags() {
-        use eframe::egui::{TouchDeviceId, TouchId, TouchPhase};
+        use egui::{TouchDeviceId, TouchId, TouchPhase};
         let touch = |phase, pos| Event::Touch {
             device_id: TouchDeviceId(1),
             id: TouchId(1),
@@ -962,7 +962,7 @@ mod tests {
 
     /// The first `BAND 1` tab's top, in a rack of three Equalizers at ppp 1, after `events` frame by frame.
     struct RackRig {
-        ctx: eframe::egui::Context,
+        ctx: egui::Context,
         rack: crate::ui::rack::RackPanel,
         channel: crate::song::Channel,
         time: f64,
@@ -994,7 +994,7 @@ mod tests {
 
         fn frame(&mut self, events: Vec<Event>) {
             self.time += 1.0 / 60.0;
-            let raw = eframe::egui::RawInput {
+            let raw = egui::RawInput {
                 screen_rect: Some(Self::SCREEN),
                 time: Some(self.time),
                 events,
@@ -1007,7 +1007,7 @@ mod tests {
             };
             let (rack, channel) = (&mut self.rack, &mut self.channel);
             let out = self.ctx.run(raw, |ctx| {
-                eframe::egui::CentralPanel::default().show(ctx, |ui| {
+                egui::CentralPanel::default().show(ctx, |ui| {
                     let rect = crate::ui::rack::rack_rect(Self::SCREEN, 1.0, false, &m);
                     rack.show(ui, &cx, rect, 3, channel);
                 });

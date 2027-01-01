@@ -1,6 +1,6 @@
 //! Widget kit D in an offscreen context: arc slider, tag slider, graph knob and XY pad.
 
-use eframe::egui::epaint::{ClippedShape, PathShape};
+use egui::epaint::{ClippedShape, PathShape};
 
 use super::*;
 

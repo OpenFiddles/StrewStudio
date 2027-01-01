@@ -21,7 +21,7 @@ pub struct NativeFiles {
     opening: Option<Receiver<Option<FileEvent>>>,
     /// A folder import's copy under way.
     copying: Option<Receiver<FileEvent>>,
-    ctx: Option<eframe::egui::Context>,
+    ctx: Option<egui::Context>,
 }
 
 impl NativeFiles {
@@ -211,7 +211,7 @@ impl FileProvider for NativeFiles {
         }
     }
 
-    fn attach(&mut self, ctx: &eframe::egui::Context) {
+    fn attach(&mut self, ctx: &egui::Context) {
         self.ctx = Some(ctx.clone());
     }
 

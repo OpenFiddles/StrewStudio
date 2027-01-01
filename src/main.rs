@@ -17,7 +17,7 @@ fn main() -> eframe::Result {
     let icon = include_bytes!("../assets/branding/honeydew-256.png");
     let options = eframe::NativeOptions {
         // A landscape phone shape: about 36.6 U x 16.9 U at U = 32.
-        viewport: eframe::egui::ViewportBuilder::default()
+        viewport: egui::ViewportBuilder::default()
             .with_inner_size([1170.0, 540.0])
             // Wayland ignores the window icon: the compositor takes the `Icon=` of the desktop entry named after the
             // app_id (`assets/linux/honeydew.desktop`, installed by `tools/install-desktop-entry.sh`). On X11 the

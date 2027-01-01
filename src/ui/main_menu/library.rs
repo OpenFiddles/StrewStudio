@@ -2510,7 +2510,7 @@ mod tests {
         assert_eq!(migrate_user_dir(&old, &new, other_disk), new);
         let mut songs = NativeLibrary::at(new.join(SONGS_FOLDER));
         songs.store("Beat.flm", b"beat").unwrap();
-        eframe::Storage::flush(&mut FileStorage::open(old.join(SETTINGS_FILE)));
+        crate::settings::Storage::flush(&mut FileStorage::open(old.join(SETTINGS_FILE)));
         // The restart keeps the user folder, and SONGS lists the song.
         assert_eq!(migrate_user_dir(&old, &new, other_disk), new);
         let listed = songs.list(None).unwrap();

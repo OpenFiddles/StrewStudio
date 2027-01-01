@@ -2,7 +2,7 @@
 //! is neither a tap nor a long press: the item stays selected with its handles and floating row hidden, until a tap or
 //! A long press on it shows them. The same in every editor with the shared law.
 
-use eframe::egui::{Rect, Shape};
+use egui::{Rect, Shape};
 
 use super::*;
 use crate::song::{DrumGrid, LaneKind};

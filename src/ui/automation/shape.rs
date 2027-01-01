@@ -13,7 +13,7 @@
 //!   shapes (which start at the points and run right) stay in sight; where that does not fit, 0.5 U above the frame,
 //!   centred on it, else 0.5 U below it, else as high as it fits. Kept 0.5 U inside the screen.
 
-use eframe::egui::{
+use egui::{
     Align2, Area, Color32, Context, Id, Order, Pos2, Rect, Sense, Stroke, pos2, vec2,
 };
 
@@ -172,7 +172,7 @@ pub(super) fn popup(
                     .shrink(ICON_INSET * cell.height());
                 let s = Shape { kind: k, tension };
                 let path = curve(s, icon.left_bottom(), icon.right_top());
-                ui.painter().add(eframe::egui::Shape::line(
+                ui.painter().add(egui::Shape::line(
                     path,
                     Stroke::new(ICON_PX / m.ppp(), label),
                 ));

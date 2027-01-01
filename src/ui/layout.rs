@@ -40,7 +40,7 @@
 //! Spreader's `60 %` column is 840.00006 px, so its neighbours end at 279.99997 px, and the reference reads
 //! 2.29 and 2.79 where exact arithmetic would give 2.30 and 2.80. The tests hit every edge exactly.
 
-use eframe::egui::{Rect, pos2};
+use egui::{Rect, pos2};
 
 /// A leaf control's id: its `#n`, or whatever the panel definition wants to look the rect up by.
 pub type NodeId = u32;
@@ -334,7 +334,7 @@ fn cross_axis((size, lead, trail): (Size, f32, f32), parent: f32, u: f32) -> (f3
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Rect, pos2, vec2};
+    use egui::{Rect, pos2, vec2};
 
     use super::Size::{Flex, Percent, U};
     use super::*;

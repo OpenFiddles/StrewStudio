@@ -12,7 +12,7 @@
 //!   move by place, and `open` (Enter) taps the focused button: it edits as a press does, and the chord sounds until
 //!   Enter is let go or the focus moves off the button.
 
-use eframe::egui::{
+use egui::{
     self, Align2, Id, PointerButton, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 
@@ -225,7 +225,7 @@ mod tests {
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::ui::offscreen::Offscreen;
-    use eframe::egui::{
+    use egui::{
         Color32, Event, Key, Modifiers, PointerButton, Pos2, Shape, epaint::ClippedShape,
     };
 
@@ -477,7 +477,7 @@ mod tests {
 
     #[test]
     fn a_touch_held_past_egui_long_press_keeps_its_chord_until_it_lifts() {
-        use eframe::egui::{TouchDeviceId, TouchId, TouchPhase};
+        use egui::{TouchDeviceId, TouchId, TouchPhase};
         // egui turns a touch held 0.8 s into a long-touch click, which ends its pointer press; the finger is still
         // down, so the chord sounds on.
         let mut rig = Offscreen::new();

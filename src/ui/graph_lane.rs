@@ -32,7 +32,7 @@
 
 use std::f64::consts::TAU;
 
-use eframe::egui::{
+use egui::{
     Color32, CornerRadius, Id, Mesh, Painter, Pos2, Rangef, Rect, Sense, Stroke, StrokeKind, Ui,
     pos2, vec2,
 };
@@ -701,7 +701,7 @@ pub fn drum_bar(
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Event as In, PointerButton, Pos2};
+    use egui::{Event as In, PointerButton, Pos2};
 
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;

@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{
+use egui::{
     self, Align2, Area, Color32, Galley, Id, LayerId, Order, Rect, Sense, pos2, vec2,
 };
 

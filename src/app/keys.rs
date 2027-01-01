@@ -23,7 +23,7 @@
 //!   text fields have those keys themselves, and every global action waits while a field has the keyboard, so
 //!   `ctrl+left` is still `rewind` everywhere else.
 
-use eframe::egui::{self, InputState};
+use egui::{self, InputState};
 
 use super::HoneydewApp;
 use crate::keymap::{self, Keymap};

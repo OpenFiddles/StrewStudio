@@ -22,7 +22,7 @@
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use eframe::egui;
+use egui;
 
 use super::{HoneydewApp, SongEdit};
 use crate::metrics::Metrics;

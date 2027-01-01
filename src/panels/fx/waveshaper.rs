@@ -2,7 +2,7 @@
 //!
 //! The transfer curve over the current page's XY pad is module-drawn, by the overlay [`transfer`].
 
-use eframe::egui::{Color32, Pos2, Rect, Shape, Stroke, Ui, pos2};
+use egui::{Color32, Pos2, Rect, Shape, Stroke, Ui, pos2};
 // The shape functions are the engine's, so the curve is the sound's.
 use honeydew_audio::analysis;
 use honeydew_audio::waveshaper::{shape, shape_index};
@@ -274,7 +274,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{self, Context, RawInput, Shape, pos2, vec2};
+    use egui::{self, Context, RawInput, Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

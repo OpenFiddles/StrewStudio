@@ -24,7 +24,7 @@
 //! the playhead, and a range picked on it is the song's play loop, whose `+` button opens the region menu
 //! ([`RangeSelect`]).
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, CornerRadius, Id, Painter, Pos2, Rangef, Rect, Sense, Shape, pos2, vec2,
 };
 
@@ -902,8 +902,8 @@ impl PlayheadKnob {
 /// Finding the play box in a frame's shapes, for the editors' tests.
 #[cfg(test)]
 pub(crate) mod testing {
-    use eframe::egui::epaint::{ClippedShape, RectShape};
-    use eframe::egui::{Rect, Shape};
+    use egui::epaint::{ClippedShape, RectShape};
+    use egui::{Rect, Shape};
 
     use crate::theme::RECORD_COLOR;
 
@@ -946,7 +946,7 @@ pub(crate) mod testing {
 #[cfg(test)]
 mod tests {
     mod range {
-        use eframe::egui::{Color32, Event, Id, Modifiers, PointerButton, Pos2, Rect, Ui, pos2};
+        use egui::{Color32, Event, Id, Modifiers, PointerButton, Pos2, Rect, Ui, pos2};
 
         use super::super::{RangeRuler, RangeSelect, RulerOutput};
         use crate::theme::theme_by_id;
@@ -978,7 +978,7 @@ mod tests {
             playhead: Option<f64>,
             /// Every output with something in it, and the shapes of the last frame.
             outs: Vec<RulerOutput>,
-            shapes: Vec<eframe::egui::epaint::ClippedShape>,
+            shapes: Vec<egui::epaint::ClippedShape>,
         }
 
         impl Rig {
@@ -1068,7 +1068,7 @@ mod tests {
 
             fn text(&self, label: &str) -> Option<Pos2> {
                 self.shapes.iter().find_map(|s| match &s.shape {
-                    eframe::egui::Shape::Text(t) if t.galley.text() == label => {
+                    egui::Shape::Text(t) if t.galley.text() == label => {
                         Some(t.visual_bounding_rect().center())
                     }
                     _ => None,
@@ -1078,7 +1078,7 @@ mod tests {
             fn rects(&self, color: Color32) -> Vec<Rect> {
                 (self.shapes.iter())
                     .filter_map(|s| match &s.shape {
-                        eframe::egui::Shape::Rect(r) if r.fill == color => Some(r.rect),
+                        egui::Shape::Rect(r) if r.fill == color => Some(r.rect),
                         _ => None,
                     })
                     .collect()
@@ -1145,7 +1145,7 @@ mod tests {
             rig.frame(vec![Event::PointerMoved(beat(1.0))]);
             rig.press(beat(1.0), true);
             rig.frame(vec![Event::PointerMoved(
-                beat(1.0) + eframe::egui::vec2(0.0, 17.0),
+                beat(1.0) + egui::vec2(0.0, 17.0),
             )]);
             rig.frame_after(0.31, vec![Event::PointerMoved(beat(3.0))]);
             rig.press(beat(3.0), false);
@@ -1164,7 +1164,7 @@ mod tests {
             let mut rig = Rig::new();
             rig.select(beat(1.0), beat(3.0));
             // Within half a U of the end.
-            rig.drag(beat(3.0) + eframe::egui::vec2(12.0, 0.0), beat(5.0));
+            rig.drag(beat(3.0) + egui::vec2(12.0, 0.0), beat(5.0));
             assert_eq!(
                 rig.range,
                 Some(TimeRange {
@@ -1172,7 +1172,7 @@ mod tests {
                     end: 640
                 })
             );
-            rig.drag(beat(1.0) - eframe::egui::vec2(12.0, 0.0), beat(2.0));
+            rig.drag(beat(1.0) - egui::vec2(12.0, 0.0), beat(2.0));
             assert_eq!(
                 rig.range,
                 Some(TimeRange {
@@ -1194,7 +1194,7 @@ mod tests {
             assert!((plus.y - (48.0 + 20.0)).abs() < 3.0, "{plus:?}");
             let menu_fill = theme_by_id(0).colors.menu_fill.to_color32();
             let disc = rig.shapes.iter().find_map(|s| match &s.shape {
-                eframe::egui::Shape::Circle(c) if c.fill == menu_fill => Some((c.center, c.radius)),
+                egui::Shape::Circle(c) if c.fill == menu_fill => Some((c.center, c.radius)),
                 _ => None,
             });
             assert_eq!(disc, Some((pos2(beat(3.0).x, 68.0), 20.0)));
@@ -1310,10 +1310,10 @@ mod tests {
 
         #[test]
         fn a_pinch_selects_nothing_and_taps_nothing() {
-            use eframe::egui::TouchPhase::{End, Move, Start};
+            use egui::TouchPhase::{End, Move, Start};
             let touch = |id, phase, pos| Event::Touch {
-                device_id: eframe::egui::TouchDeviceId(1),
-                id: eframe::egui::TouchId(id),
+                device_id: egui::TouchDeviceId(1),
+                id: egui::TouchId(id),
                 phase,
                 pos,
                 force: None,
@@ -1349,11 +1349,11 @@ mod tests {
         #[test]
         fn a_pinch_during_a_range_drag_puts_the_range_back_as_it_was() {
             // A pinch must not keep the half-dragged loop.
-            use eframe::egui::TouchPhase::{self, End, Move, Start};
+            use egui::TouchPhase::{self, End, Move, Start};
             let finger = |rig: &mut Rig, id, phase: TouchPhase, pos, dt| {
                 let mut events = vec![Event::Touch {
-                    device_id: eframe::egui::TouchDeviceId(1),
-                    id: eframe::egui::TouchId(id),
+                    device_id: egui::TouchDeviceId(1),
+                    id: egui::TouchId(id),
                     phase,
                     pos,
                     force: None,
@@ -1395,7 +1395,7 @@ mod tests {
 
     /// The playhead line every editor grid shares.
     mod line {
-        use eframe::egui::{Context, LayerId, Pos2, RawInput, Rect, Shape, pos2, vec2};
+        use egui::{Context, LayerId, Pos2, RawInput, Rect, Shape, pos2, vec2};
 
         use super::super::playhead_line;
         use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
@@ -1439,7 +1439,7 @@ mod tests {
 
     /// The play box.
     mod knob {
-        use eframe::egui::{Event, Id, Modifiers, PointerButton, Pos2, Rect, Shape, pos2, vec2};
+        use egui::{Event, Id, Modifiers, PointerButton, Pos2, Rect, Shape, pos2, vec2};
 
         use super::super::{KnobGesture, PlayheadKnob, knob_seek};
         use crate::ui::offscreen::Offscreen;
@@ -1560,10 +1560,10 @@ mod tests {
         #[test]
         fn a_second_finger_cancels_a_drag_which_then_drops_nothing() {
             // The shared gesture law: a second finger ends the one-finger gesture.
-            use eframe::egui::TouchPhase::{End, Move, Start};
+            use egui::TouchPhase::{End, Move, Start};
             let touch = |id, phase, pos| Event::Touch {
-                device_id: eframe::egui::TouchDeviceId(1),
-                id: eframe::egui::TouchId(id),
+                device_id: egui::TouchDeviceId(1),
+                id: egui::TouchId(id),
                 phase,
                 pos,
                 force: None,
@@ -1668,7 +1668,7 @@ mod tests {
     }
 
     mod law {
-        use eframe::egui::{Context, LayerId, RawInput, Rect, Shape, pos2, vec2};
+        use egui::{Context, LayerId, RawInput, Rect, Shape, pos2, vec2};
 
         use super::super::{Level, marks, next, ruler, spacings};
         use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

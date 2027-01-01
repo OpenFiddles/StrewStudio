@@ -1,6 +1,6 @@
 //! Gate (ID 27), UIHeight 8 U. Pages `LEVEL` (0) and `ENVELOPE` (1).
 
-use eframe::egui::{Color32, Id, Rect, Ui, pos2, vec2};
+use egui::{Color32, Id, Rect, Ui, pos2, vec2};
 
 use honeydew_audio::analysis;
 
@@ -238,7 +238,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, pos2};
+    use egui::{Shape, pos2};
 
     use super::*;
     use crate::panels::fx::limiter::tests::{metrics, near, u};

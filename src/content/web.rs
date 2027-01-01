@@ -26,7 +26,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
+use egui;
 
 use super::bundle::{Bundle, IndexEntry, Part as IndexPart};
 use crate::project_files::BUILT_IN;

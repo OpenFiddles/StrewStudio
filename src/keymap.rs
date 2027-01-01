@@ -36,7 +36,7 @@ use std::io::Read;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use eframe::egui::{Context, Event, InputState, Key, Modifiers, os::OperatingSystem};
+use egui::{Context, Event, InputState, Key, Modifiers, os::OperatingSystem};
 use serde_json::Value;
 
 const WINDOWS: &str = include_str!("../assets/content/keymaps/windows.json");
@@ -443,7 +443,7 @@ fn gamepad(name: &str) -> bool {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use eframe::egui::{Context, Event, RawInput};
+    use egui::{Context, Event, RawInput};
 
     use std::path::PathBuf;
 

@@ -10,7 +10,7 @@
 //!   0.6 U·f wider than the line at α 0.5·f, f = e^(−18·s) s seconds after the menu showed (about 0.74 a 60 Hz frame,
 //!   gone in a quarter second).
 
-use eframe::egui::{Align2, Color32, Context, Id, Painter, Rangef, Rect, Sense, Ui, pos2, vec2};
+use egui::{Align2, Color32, Context, Id, Painter, Rangef, Rect, Sense, Ui, pos2, vec2};
 
 use crate::metrics::Metrics;
 use crate::theme::Rgba;

@@ -2,7 +2,7 @@
 //! the resident size in whole mebibytes (`MB`, as PROJECT's `App memory`), read once a second, and `-- MB` where the
 //! platform does not report it (anything but Linux and Android).
 
-use eframe::egui::{Align2, Painter, Rect, vec2};
+use egui::{Align2, Painter, Rect, vec2};
 
 use crate::theme::{Rgba, hsl_to_rgb};
 use crate::ui::UiCtx;

@@ -2,7 +2,7 @@
 
 use std::ops::RangeInclusive;
 
-use eframe::egui::{self, Align2, Color32, Id, Pos2, Rangef, Rect, Sense, vec2};
+use egui::{self, Align2, Color32, Id, Pos2, Rangef, Rect, Sense, vec2};
 
 use crate::metrics::Metrics;
 use crate::settings::Settings;
@@ -623,7 +623,7 @@ mod tests {
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
     use crate::song::scales::SCALE_MASKS;
     use crate::theme::theme_by_id;
-    use eframe::egui::{
+    use egui::{
         Event, PointerButton, RawInput, TouchDeviceId, TouchId, TouchPhase, pos2, vec2,
     };
     use std::time::Duration;

@@ -1,6 +1,6 @@
 //! The Wow & Flutter panel (ID 43), UIHeight 9 U.
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2};
 use honeydew_audio::analysis;
 
 use super::live_analysis;
@@ -151,7 +151,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, Stroke, pos2, vec2};
+    use egui::{Shape, Stroke, pos2, vec2};
 
     use super::*;
     use crate::panels::tests::{U, display_shapes};
@@ -200,7 +200,7 @@ mod tests {
 
     #[test]
     fn a_feed_draws_the_trace_one_point_every_2_px_averaging_its_columns() {
-        use eframe::egui::Shape;
+        use egui::Shape;
         use honeydew_audio::MeterSnapshot;
         use honeydew_audio::analysis::TRACE_POINTS;
         // The oldest half of the ring at 0.25, the newest at 0.75 (the slab's next point is 0: oldest first).

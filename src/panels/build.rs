@@ -21,7 +21,7 @@ pub use crate::metrics::FontSize;
 pub use crate::song::ModuleInstance;
 pub use crate::ui::layout::Size;
 pub use crate::ui::widgets::Bar;
-pub use eframe::egui::Align2;
+pub use egui::Align2;
 
 use crate::ui::layout::{LayoutRecord, Margins};
 

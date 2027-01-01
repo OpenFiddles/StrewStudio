@@ -1372,7 +1372,7 @@ mod tests {
 
     #[test]
     fn a_newer_song_in_an_archive_asks_first_then_opens_extracted() {
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         let archive = zip_of(&[
             ("Beat.flm", &synthetic_file(1, "9.0", "")),
             ("My Samples/kick.wav", &wav(3)),
@@ -1445,7 +1445,7 @@ mod tests {
 
     #[test]
     fn other_archives_import_their_known_files_on_yes() {
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         let archive = zip_of(&[
             ("My Samples/Kicks/kick.wav", b"kick"),
             ("loops/Loop.WAV", b"loop"),

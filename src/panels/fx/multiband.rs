@@ -1,7 +1,7 @@
 //! Multiband Compressor (ID 36), UIHeight 9 U. Pages `Master` (0), `Low` (1), `Mid` (2) and `High` (3); the band pages
 //! differ only in their params (base 6, 13, 20).
 
-use eframe::egui::{Color32, Id, Rect, Ui, pos2, vec2};
+use egui::{Color32, Id, Rect, Ui, pos2, vec2};
 
 use honeydew_audio::analysis;
 
@@ -382,7 +382,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, pos2};
+    use egui::{Shape, pos2};
     use honeydew_audio::MeterSnapshot;
 
     use super::*;
@@ -611,7 +611,7 @@ mod tests {
                 theme: &theme,
                 m: &m,
             };
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let level = |t: f64, peak: f32| {
                 let feed = MeterSnapshot {
                     peak_left: peak,

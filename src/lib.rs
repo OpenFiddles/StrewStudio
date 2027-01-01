@@ -135,7 +135,7 @@ pub fn start() {
 }
 
 #[cfg(target_arch = "wasm32")]
-use eframe::egui::{Key, Modifiers};
+use egui::{Key, Modifiers};
 
 #[cfg(target_arch = "wasm32")]
 async fn run_web() -> Result<(), wasm_bindgen::JsValue> {
@@ -235,7 +235,7 @@ async fn run_web() -> Result<(), wasm_bindgen::JsValue> {
 #[cfg(target_arch = "wasm32")]
 fn bound_key(
     event: &web_sys::KeyboardEvent,
-    ctx: &eframe::egui::Context,
+    ctx: &egui::Context,
 ) -> Option<(Key, Modifiers)> {
     let mods = Modifiers {
         alt: event.alt_key(),

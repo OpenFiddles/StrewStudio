@@ -22,7 +22,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use eframe::egui::{Align2, Color32, Context, Id, Rect, Response, Ui, vec2};
+use egui::{Align2, Color32, Context, Id, Rect, Response, Ui, vec2};
 
 use crate::icons::IconId;
 use crate::metrics::{FontSize, Metrics};

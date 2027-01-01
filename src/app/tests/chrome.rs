@@ -1,6 +1,6 @@
 //! The playlist screen's chrome: the keyboard panel's close X and the show-keyboard button, and the add-channel `+`.
 
-use eframe::egui::{Color32, Shape, epaint::CircleShape};
+use egui::{Color32, Shape, epaint::CircleShape};
 
 use super::*;
 

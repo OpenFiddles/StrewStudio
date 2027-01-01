@@ -1,6 +1,6 @@
 //! Leveller (ID 20), UIHeight 5 U.
 
-use eframe::egui::{Color32, Id, Painter, Rect, Ui, pos2};
+use egui::{Color32, Id, Painter, Rect, Ui, pos2};
 use honeydew_audio::MeterSnapshot;
 
 use crate::metrics::Metrics;
@@ -259,25 +259,25 @@ fn gain(params: &[f32]) -> String {
 /// ([`crate::panels::set_text_env`]) and module 2's meter is `feed` (`None`: no stream). Returns the shapes painted.
 #[cfg(test)]
 pub(super) fn pass(
-    ctx: &eframe::egui::Context,
+    ctx: &egui::Context,
     t: f64,
     rate: f32,
     feed: Option<MeterSnapshot>,
     draw: impl FnOnce(&mut Ui),
-) -> Vec<eframe::egui::Shape> {
+) -> Vec<egui::Shape> {
     feed_pass(ctx, t, rate, feed.map(|m| (m, Vec::new())), draw)
 }
 
 /// [`pass`] with module 2's meter and analysis, posted as the rack posts them ([`super::post_feed`]).
 #[cfg(test)]
 pub(super) fn feed_pass(
-    ctx: &eframe::egui::Context,
+    ctx: &egui::Context,
     t: f64,
     rate: f32,
     feed: Option<(MeterSnapshot, Vec<f32>)>,
     draw: impl FnOnce(&mut Ui),
-) -> Vec<eframe::egui::Shape> {
-    let raw = eframe::egui::RawInput {
+) -> Vec<egui::Shape> {
+    let raw = egui::RawInput {
         time: Some(t),
         ..Default::default()
     };
@@ -353,7 +353,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Rangef, Shape, pos2, vec2};
+    use egui::{Rangef, Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
@@ -431,7 +431,7 @@ mod tests {
             }
             // #2 spans 0.5 … 10.7 U: `-inf.` centred on its left edge, `12` on its right, past it.
             let at =
-                |t: &&&eframe::egui::epaint::TextShape| t.galley.rect.translate(t.pos.to_vec2());
+                |t: &&&egui::epaint::TextShape| t.galley.rect.translate(t.pos.to_vec2());
             let (inf, twelve) = (at(&texts.first().unwrap()), at(&texts.last().unwrap()));
             assert!((inf.center().x - 0.5 * U).abs() < 0.5, "ppp {ppp}: {inf:?}");
             assert!(
@@ -508,7 +508,7 @@ mod tests {
 
     #[test]
     fn the_buffer_is_1024_frames_of_the_lent_sample_rate_and_of_44_1_khz_without_one() {
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         for (rate, want) in [
             (0.0, BUFFER),
             (-48_000.0, BUFFER),
@@ -568,7 +568,7 @@ mod tests {
     }
 
     /// The left meter's peak bar after one pass at `t` s: the feed's peak `peak`, the rack lending `rate` Hz.
-    fn bar_right(ctx: &eframe::egui::Context, t: f64, rate: f32, peak: f32) -> Option<f32> {
+    fn bar_right(ctx: &egui::Context, t: f64, rate: f32, peak: f32) -> Option<f32> {
         let (theme, m) = (theme_by_id(0), metrics(1.0));
         let cx = UiCtx {
             theme: &theme,
@@ -611,7 +611,7 @@ mod tests {
             (48_000.0, 0.5 * 48_000.0 / 1024.0),
             (96_000.0, 0.5 * 96_000.0 / 1024.0),
         ] {
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let full = bar_right(&ctx, 0.0, rate, 1.0).unwrap();
             assert!(close(full, 16.0 + 250.0), "rate {rate}: {full}");
             let fell = bar_right(&ctx, 0.5, rate, 0.0).unwrap();

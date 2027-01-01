@@ -2,11 +2,10 @@
 //!
 //! [`Settings`] holds every SETTINGS row that has a value of its own. The rows the app has no use for yet (MIDI driver,
 //! Bluetooth, nearby sharing, cloud backup) are shown disabled in their default state and have no field. The settings
-//! are stored as one JSON string under [`STORAGE_KEY`] in an [`eframe::Storage`], and the JSON field names are the
+//! are stored as one JSON string under [`STORAGE_KEY`] in a [`Storage`], and the JSON field names are the
 //! preference keys.
 //!
-//! eframe has a native storage only with its `persistence` feature, which brings in two more crates (`ron`, `home`).
-//! [`storage`] is the dependency-free stand-in: a JSON file natively, the browser's local storage on the
+//! [`storage`] is the dependency-free store: a JSON file natively, the browser's local storage on the
 //! web. The app owns it, loads the settings at startup and saves them when the settings tab reports a change, the same
 //! way on both platforms.
 
@@ -24,7 +23,17 @@ use crate::ui::save_dialog::ExportFormat;
 use crate::ui::soundfont_picker::PatchOrdering;
 use serde_json::{Map, Value};
 
-/// The [`eframe::Storage`] key the settings are stored under, prefixed because the web's local storage is shared by
+/// A string key/value store for the settings and routing preferences: a JSON file natively
+/// ([`storage`]), the browser's local storage on the web. Ours, not eframe's, so the Android
+/// engine build needs no eframe at all.
+pub trait Storage {
+    fn get_string(&self, key: &str) -> Option<String>;
+    fn set_string(&mut self, key: &str, value: String);
+    /// Writes what [`set_string`](Self::set_string) buffered, if the store buffers.
+    fn flush(&mut self) {}
+}
+
+/// The [`Storage`] key the settings are stored under, prefixed because the web's local storage is shared by
 /// everything on the page's origin.
 pub const STORAGE_KEY: &str = "honeydew.settings";
 
@@ -45,7 +54,7 @@ pub fn is_legacy_key(key: &str) -> bool {
 
 /// Copies each value stored under a key of the app's former name ([`LEGACY_KEYS`]) to its new key, where that holds
 /// nothing yet. The old key keeps its value.
-pub fn migrate_legacy_keys(storage: &mut dyn eframe::Storage) {
+pub fn migrate_legacy_keys(storage: &mut dyn Storage) {
     for (old, new) in LEGACY_KEYS {
         if storage.get_string(new).is_none()
             && let Some(value) = storage.get_string(old)
@@ -468,7 +477,7 @@ impl Default for Settings {
 impl Settings {
     /// The settings stored in `storage`. Anything missing or unreadable is the default, field by field, and so is an
     /// out-of-range value: an unknown theme is Classic Gray, an unknown scale 100 %.
-    pub fn load(storage: &dyn eframe::Storage) -> Self {
+    pub fn load(storage: &dyn Storage) -> Self {
         let mut fields: Map<String, Value> = storage
             .get_string(STORAGE_KEY)
             .and_then(|json| serde_json::from_str(&json).ok())
@@ -608,7 +617,7 @@ impl Settings {
     }
 
     /// Writes the settings to `storage`. The caller flushes it.
-    pub fn save(&self, storage: &mut dyn eframe::Storage) {
+    pub fn save(&self, storage: &mut dyn Storage) {
         let json = serde_json::to_string(self).expect("plain data always serialises");
         storage.set_string(STORAGE_KEY, json);
     }
@@ -660,18 +669,18 @@ fn migrate_keys(fields: &mut Map<String, Value>, android: bool) {
 }
 
 /// The key a settings store answers (with anything) while its last flush failed: what it could not write waits in
-/// memory, and [`eframe::Storage::flush`] returns nothing to say so.
+/// memory, and [`Storage::flush`] returns nothing to say so.
 pub const UNFLUSHED_KEY: &str = "honeydew.unflushed";
 
 /// `storage`'s last flush failed ([`UNFLUSHED_KEY`]): the app tries again.
-pub fn unflushed(storage: &dyn eframe::Storage) -> bool {
+pub fn unflushed(storage: &dyn Storage) -> bool {
     storage.get_string(UNFLUSHED_KEY).is_some()
 }
 
 /// The app's settings store: a JSON file natively, local storage on the web. `None` when there is nowhere to keep
 /// a file (no `XDG_CONFIG_HOME`, `APPDATA` or `HOME`); the settings then last for the session. What the app kept under
 /// its former name carries over: the folder ([`open_storage`]) and the keys ([`migrate_legacy_keys`]).
-pub fn storage() -> Option<Box<dyn eframe::Storage>> {
+pub fn storage() -> Option<Box<dyn Storage>> {
     #[cfg(target_arch = "wasm32")]
     {
         let mut storage = WebStorage::default();
@@ -698,7 +707,7 @@ pub const SETTINGS_FILE: &str = "storage.json";
 /// The settings file in the app's folder in the config folder `dir`, which the folder of the app's former name becomes
 /// the first time ([`crate::migrate_legacy_dir_once`]), with the values of the former keys carried over.
 #[cfg(not(target_arch = "wasm32"))]
-fn open_storage(dir: &std::path::Path) -> Box<dyn eframe::Storage> {
+fn open_storage(dir: &std::path::Path) -> Box<dyn Storage> {
     let app = crate::migrate_legacy_dir_once(
         &dir.join(crate::LEGACY_APP_NAME),
         &dir.join(crate::APP_NAME),
@@ -723,21 +732,25 @@ fn config_dir(var: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<std::p
         .or_else(|| Some(path("HOME")?.join(".config")))
 }
 
-/// The browser's local storage, through eframe's helpers. Writes stay in memory until [`flush`](Self::flush), as in
+/// The browser's local storage, directly. Writes stay in memory until [`flush`](Self::flush), as in
 /// [`FileStorage`], so a slider drag doesn't write local storage every frame.
 #[cfg(target_arch = "wasm32")]
 #[derive(Default)]
 struct WebStorage(std::collections::BTreeMap<String, String>);
 
 #[cfg(target_arch = "wasm32")]
-impl eframe::Storage for WebStorage {
+impl Storage for WebStorage {
     /// [`UNFLUSHED_KEY`] while a value waits for the next flush.
     fn get_string(&self, key: &str) -> Option<String> {
         if key == UNFLUSHED_KEY {
             return (!self.0.is_empty()).then(String::new);
         }
         let unflushed = self.0.get(key).cloned();
-        unflushed.or_else(|| eframe::web::storage::local_storage_get(key))
+        unflushed.or_else(|| {
+            web_sys::window()
+                .and_then(|w| w.local_storage().ok().flatten())
+                .and_then(|storage| storage.get_item(key).ok().flatten())
+        })
     }
 
     fn set_string(&mut self, key: &str, value: String) {
@@ -797,7 +810,7 @@ impl FileStorage {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-impl eframe::Storage for FileStorage {
+impl Storage for FileStorage {
     /// [`UNFLUSHED_KEY`] while the last flush failed.
     fn get_string(&self, key: &str) -> Option<String> {
         if key == UNFLUSHED_KEY {
@@ -834,7 +847,7 @@ mod tests {
     #[derive(Default)]
     struct Mem(HashMap<String, String>);
 
-    impl eframe::Storage for Mem {
+    impl Storage for Mem {
         fn get_string(&self, key: &str) -> Option<String> {
             self.0.get(key).cloned()
         }
@@ -1387,7 +1400,7 @@ mod tests {
     #[test]
     fn values_under_the_former_keys_move_to_the_new_ones_and_stay_under_the_old() {
         use crate::recording::routing;
-        use eframe::Storage as _;
+        use Storage as _;
         let mut mem = Mem::default();
         mem.set_string("studio.settings", r#"{"MidiDevice":"Keys 49"}"#.into());
         mem.set_string("studio.routingPrefs", "{}".into());
@@ -1450,7 +1463,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_file_storage_keeps_values_across_opens_once_flushed() {
-        use eframe::Storage as _;
+        use Storage as _;
         let dir =
             std::env::temp_dir().join(format!("honeydew-settings-test-{}", std::process::id()));
         let path = dir.join("nested").join("storage.json");
@@ -1490,7 +1503,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_flush_never_writes_through_a_link_at_a_temp_name() {
-        use eframe::Storage as _;
+        use Storage as _;
         let tmp = crate::project_files::content::tests::Temp::new("fd4-settings-link");
         let path = tmp.0.join("storage.json");
         let victim = tmp.0.join("victim.txt");
@@ -1526,7 +1539,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn the_file_storage_says_its_flush_failed_until_one_works() {
-        use eframe::Storage as _;
+        use Storage as _;
         let tmp = crate::project_files::content::tests::Temp::new("fo5-settings-flush");
         // The settings' folder is a file: nothing can be written there.
         let folder = tmp.0.join("app");

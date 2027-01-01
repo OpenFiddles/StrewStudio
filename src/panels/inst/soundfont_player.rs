@@ -19,7 +19,7 @@
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
-use eframe::egui::{Id, Rect, Sense, Ui};
+use egui::{Id, Rect, Sense, Ui};
 
 use crate::flm::chunk::ContentPath;
 use crate::flm::sf2d::Sf2d;
@@ -525,7 +525,7 @@ const MESSAGE_ROW: Row = row(3000, Widget::Text, "...", [0.0, 0.0, 16.96, 6.49])
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Rect, pos2};
+    use egui::{Rect, pos2};
 
     use super::*;
     use crate::flm::chunk::ContentRoot;
@@ -541,7 +541,7 @@ mod tests {
 
     #[test]
     fn the_envelope_sliders_are_enabled_only_while_it_is_custom() {
-        use eframe::egui::{Color32, Event, PointerButton, Shape, vec2};
+        use egui::{Color32, Event, PointerButton, Shape, vec2};
         // `Original` while v ≤ 0.5, else `Custom`; the four sliders are enabled only when Custom. A disabled
         // slider's fill and thumb centre are menuFill, not the channel's.
         let menu = crate::theme::theme_by_id(0).colors.menu_fill.to_color32();

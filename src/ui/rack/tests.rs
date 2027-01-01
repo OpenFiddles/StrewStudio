@@ -1,4 +1,4 @@
-use eframe::egui::{
+use egui::{
     self, Context, Event, Key, Modifiers, MouseWheelUnit, PointerButton, RawInput, pos2, vec2,
 };
 

@@ -1,7 +1,7 @@
 //! Standard Android text editor for NativeActivity, whose winit backend has no composed-text events.
 
 #[cfg(any(target_os = "android", test))]
-use eframe::egui::{Context, Id};
+use egui::{Context, Id};
 
 #[cfg(any(target_os = "android", test))]
 #[derive(Default)]
@@ -60,7 +60,7 @@ impl Editor {
 }
 
 #[cfg(target_os = "android")]
-use eframe::egui::{Event, Key, Modifiers, Response};
+use egui::{Event, Key, Modifiers, Response};
 #[cfg(target_os = "android")]
 use std::sync::Mutex;
 #[cfg(target_os = "android")]
@@ -209,7 +209,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onTextResult(
 }
 
 #[cfg(not(target_os = "android"))]
-pub fn edit(_: &mut eframe::egui::Response, _: &mut String, _: usize) {}
+pub fn edit(_: &mut egui::Response, _: &mut String, _: usize) {}
 
 /// Whether a dialog's text field takes the focus back whenever nothing has it, so that typing goes there: on the
 /// desktop. On a phone a tap elsewhere drops the field and its keyboard (Android's text editor) until the field is

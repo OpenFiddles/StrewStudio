@@ -8,7 +8,7 @@
 
 use std::time::Duration;
 
-use eframe::egui;
+use egui;
 
 use super::HoneydewApp;
 use crate::content::install::{self, Job};

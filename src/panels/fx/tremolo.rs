@@ -5,7 +5,7 @@
 
 use std::f32::consts::FRAC_PI_2;
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
 
 use honeydew_audio::analysis;
 
@@ -431,7 +431,7 @@ mod tests {
             assert_eq!(wave_shape.stroke.width, 0.07 * U);
             assert_eq!(
                 wave_shape.stroke.color,
-                eframe::epaint::ColorMode::Solid(Color32::RED)
+                egui::epaint::ColorMode::Solid(Color32::RED)
             );
         }
     }

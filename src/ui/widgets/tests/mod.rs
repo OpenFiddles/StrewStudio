@@ -1,4 +1,4 @@
-use eframe::egui::{self, Context, Event, Modifiers, PointerButton, RawInput, Rect, pos2, vec2};
+use egui::{self, Context, Event, Modifiers, PointerButton, RawInput, Rect, pos2, vec2};
 
 use super::spinner::popup_id;
 use super::*;

@@ -7,7 +7,7 @@
 //! Not on the base, as they look different: popups and menus, and the level and swing popups, which sit where they
 //! were opened from.
 
-use eframe::egui::{
+use egui::{
     Color32, Context, Id, LayerId, Order, Painter, Rangef, Rect, Response, Stroke, StrokeKind,
 };
 
@@ -110,12 +110,12 @@ pub(crate) fn dialog_box(
 /// The rects painted in `shapes` with their fills, in paint order.
 #[cfg(test)]
 pub(crate) fn painted_rects<'a>(
-    shapes: impl IntoIterator<Item = &'a eframe::egui::Shape>,
-) -> Vec<(Rect, eframe::egui::Color32)> {
+    shapes: impl IntoIterator<Item = &'a egui::Shape>,
+) -> Vec<(Rect, egui::Color32)> {
     shapes
         .into_iter()
         .filter_map(|s| match s {
-            eframe::egui::Shape::Rect(r) => Some((r.rect, r.fill)),
+            egui::Shape::Rect(r) => Some((r.rect, r.fill)),
             _ => None,
         })
         .collect()
@@ -124,12 +124,12 @@ pub(crate) fn painted_rects<'a>(
 /// [`painted_rects`] of whole frames, each with the clip rect it was painted under: `(rect, fill, clip)`.
 #[cfg(test)]
 pub(crate) fn painted_clipped(
-    shapes: &[eframe::egui::epaint::ClippedShape],
-) -> Vec<(Rect, eframe::egui::Color32, Rect)> {
+    shapes: &[egui::epaint::ClippedShape],
+) -> Vec<(Rect, egui::Color32, Rect)> {
     shapes
         .iter()
         .filter_map(|c| match &c.shape {
-            eframe::egui::Shape::Rect(r) => Some((r.rect, r.fill, c.clip_rect)),
+            egui::Shape::Rect(r) => Some((r.rect, r.fill, c.clip_rect)),
             _ => None,
         })
         .collect()
@@ -140,7 +140,7 @@ pub(crate) fn painted_clipped(
 #[cfg(test)]
 #[track_caller]
 pub(crate) fn assert_base(
-    painted: &[(Rect, eframe::egui::Color32)],
+    painted: &[(Rect, egui::Color32)],
     c: &ThemeColors,
     screen: Rect,
     rect: Rect,

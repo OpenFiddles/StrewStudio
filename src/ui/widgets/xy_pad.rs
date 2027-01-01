@@ -1,7 +1,7 @@
 //! The XY pad (MultiFX; the Waveshaper has one per page): its frame, handle and axis names. The Waveshaper's transfer
 //! curve is display content, drawn over it later.
 
-use eframe::egui::{Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo, WidgetType, pos2};
+use egui::{Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo, WidgetType, pos2};
 
 use super::slider::HALO;
 use super::{Control, clean, primary_down_on};
@@ -150,7 +150,7 @@ pub fn xy_pad(ui: &mut Ui, cx: &UiCtx, c: &Control, x: &mut f32, y: &mut f32) ->
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::{pos2, vec2};
+    use egui::{pos2, vec2};
 
     const R: Rect = Rect {
         min: pos2(10.0, 20.0),

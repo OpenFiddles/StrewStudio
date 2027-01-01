@@ -1,4 +1,4 @@
-use eframe::egui::{
+use egui::{
     CentralPanel, Color32, Frame, FullOutput, Key, Modifiers, PointerButton, RawInput, Shape, Vec2,
     pos2, vec2,
 };
@@ -655,7 +655,7 @@ fn a_text_field_with_the_keyboard_keeps_the_arrows_and_enter() {
     {
         let mut draw = |ui: &mut Ui, cx: &UiCtx| {
             buttons(&mut clicks)(ui, cx);
-            let edit = eframe::egui::TextEdit::singleline(&mut text).id(field);
+            let edit = egui::TextEdit::singleline(&mut text).id(field);
             ui.put(r(300.0, 10.0, 100.0, 20.0), edit);
         };
         rig.frame(vec![], &mut draw);

@@ -1,6 +1,6 @@
 //! The Spreader panel (ID 44), UIHeight 8 U.
 
-use eframe::egui::{Color32, Id, Mesh, Painter, Pos2, Rect, Shape, Stroke, Ui, vec2};
+use egui::{Color32, Id, Mesh, Painter, Pos2, Rect, Shape, Stroke, Ui, vec2};
 use honeydew_audio::analysis::{self, PETAL_BINS, PetalView};
 
 use super::live_analysis;
@@ -209,7 +209,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, Stroke, pos2, vec2};
+    use egui::{Shape, Stroke, pos2, vec2};
 
     use super::*;
     use crate::panels::place;

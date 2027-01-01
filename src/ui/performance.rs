@@ -17,7 +17,7 @@
 //!   draws one per 2 px of its plot, each taken from the bin under it.
 //! - The footer is `App memory:` and the transport `RAM` readout's value, `-` where unknown.
 
-use eframe::egui::{
+use egui::{
     Align2, Area, Color32, Context, Id, Order, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2,
     pos2, vec2,
 };
@@ -573,7 +573,7 @@ pub fn overlay(
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{
+    use egui::{
         CentralPanel, Color32, Context, Frame, RawInput, Shape, epaint::ClippedShape,
     };
 

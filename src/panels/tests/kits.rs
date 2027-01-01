@@ -1,7 +1,7 @@
 //! The leaf kinds of widget kits C and D draw through the kits' widgets, not placeholders: each test looks for a mark
 //! only the real widget makes.
 
-use eframe::egui::{self, Color32, Event, PointerButton, Rect, Shape};
+use egui::{self, Color32, Event, PointerButton, Rect, Shape};
 
 use super::Rig;
 use super::api::{RECT, no_problems};

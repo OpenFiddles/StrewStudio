@@ -1,4 +1,4 @@
-use eframe::egui::{self, Color32, Context, Modifiers, PointerButton, RawInput};
+use egui::{self, Color32, Context, Modifiers, PointerButton, RawInput};
 
 use super::edit::*;
 use super::*;

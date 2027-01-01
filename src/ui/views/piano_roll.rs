@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, ClipKey, Nav, View};

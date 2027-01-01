@@ -14,7 +14,7 @@
 //!
 //! The app's slot ([`crate::ui::views::fine_tune`]) writes each change to the param as a hand move does.
 
-use eframe::egui::{Align2, Area, Color32, Context, Id, Order, Rect, Sense, Vec2, pos2, vec2};
+use egui::{Align2, Area, Color32, Context, Id, Order, Rect, Sense, Vec2, pos2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::params::{

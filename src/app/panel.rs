@@ -4,7 +4,7 @@
 //! - the keyboard settings strip shows a hidden panel as it opens, and opens a collapsed one, or one with no keys area
 //!   under it, to min(M, max(recent, c + strip + 6.5 U)); it closes itself once the panel is hidden or collapsed.
 
-use eframe::egui;
+use egui;
 
 use crate::metrics::Metrics;
 use crate::settings::Settings;

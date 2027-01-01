@@ -5,7 +5,7 @@
 //! A right label is drawn in full from 1.7 U, past the rect when it is longer (`HQ`, `Pulse Mode`, `Inv. Fdbk`):
 //! plain text, like every widget text.
 
-use eframe::egui::{Align2, Pos2, Rect, Response, Sense, Ui, WidgetInfo, WidgetType, pos2, vec2};
+use egui::{Align2, Pos2, Rect, Response, Sense, Ui, WidgetInfo, WidgetType, pos2, vec2};
 
 use super::{Control, clean, context_menu, toggle_on};
 use crate::metrics::Metrics;
@@ -131,7 +131,7 @@ pub fn pill_toggle(
 mod tests {
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
-    use eframe::egui::{Color32, Id};
+    use egui::{Color32, Id};
 
     #[test]
     fn pill_is_10t_by_18t_and_the_dot_moves_4t_from_the_middle() {

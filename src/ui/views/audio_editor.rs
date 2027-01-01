@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Id, Pos2, UiBuilder};
+use egui::{self, Id, Pos2, UiBuilder};
 use honeydew_audio::analysis::key;
 
 use super::{AppCtx, Nav, held_clip};

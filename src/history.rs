@@ -6,7 +6,7 @@ use std::mem::size_of;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use eframe::egui::Context;
+use egui::Context;
 
 use crate::keymap;
 use crate::song::{
@@ -586,7 +586,7 @@ pub fn shortcut(ctx: &Context) -> Option<Step> {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Event, Key, Modifiers, RawInput};
+    use egui::{Event, Key, Modifiers, RawInput};
 
     use super::*;
     use crate::song::{ChannelKind, Event as NoteEvent, ModuleInstance};
@@ -1396,7 +1396,7 @@ mod tests {
     fn press(key: Key, modifiers: Modifiers, focused: bool) -> Option<Step> {
         let ctx = Context::default();
         if focused {
-            ctx.memory_mut(|m| m.request_focus(eframe::egui::Id::new("field")));
+            ctx.memory_mut(|m| m.request_focus(egui::Id::new("field")));
         }
         let input = RawInput {
             events: vec![Event::Key {

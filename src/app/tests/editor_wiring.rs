@@ -1,6 +1,6 @@
 //! The piano roll and the drum editor in the app: what the user sees change, and what the audio hears.
 
-use eframe::egui::{Color32, Rect, Shape};
+use egui::{Color32, Rect, Shape};
 
 use super::*;
 use crate::song::{DrumKit, Event, LaneKind, SamplerSlot};

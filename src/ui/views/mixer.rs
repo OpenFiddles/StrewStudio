@@ -1,6 +1,6 @@
 //! The main mixer view: [`crate::ui::mixer`]'s strips, wired to the audio.
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav};

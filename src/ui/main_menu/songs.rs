@@ -85,9 +85,9 @@
 use std::cmp::Ordering;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{
     Align2, Context, Id, Key, PointerButton, Pos2, Rect, Sense, TextEdit, Ui, pos2, vec2,
 };
 
@@ -1003,7 +1003,7 @@ impl SongsTab {
 
     /// Escape in the browser: hides the search bar (leaving select mode, the focus on `Search`), else
     /// stops select mode. Returns whether it did either; if not, the menu closes.
-    pub(super) fn escape(&mut self, ctx: &eframe::egui::Context) -> bool {
+    pub(super) fn escape(&mut self, ctx: &egui::Context) -> bool {
         if self.search.shown() {
             self.search.end();
             self.scroll_home();

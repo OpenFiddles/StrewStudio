@@ -14,9 +14,9 @@
 //!   ([`wants_file`]).
 //! - Its edits reach the song as a plugin editor's do (`plugins::idle`): the song's params, undo, REC.
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{
     self, Area, Color32, ColorImage, CursorIcon, Event, Id, Key, Modifiers, MouseWheelUnit, Order,
     PointerButton, Pos2, Rect, Response, Sense, TextEdit, TextureHandle, TextureOptions, Ui, Vec2,
     pos2, vec2,
@@ -695,7 +695,7 @@ fn type_in(
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{CentralPanel, Frame, RawInput, TouchDeviceId, TouchId, TouchPhase};
+    use egui::{CentralPanel, Frame, RawInput, TouchDeviceId, TouchId, TouchPhase};
     use lemon_sampler::view;
 
     use super::*;

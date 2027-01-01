@@ -7,7 +7,7 @@
 
 use std::cmp::Reverse;
 
-use eframe::egui::{Pos2, Rect, pos2};
+use egui::{Pos2, Rect, pos2};
 
 use crate::song::scales::{CHROMATIC, SCALE_MASKS, SCALES, scale_from_stored};
 use crate::song::{Clip, Event, LaneKind, PPQ, Song, TimeSig};

@@ -93,7 +93,7 @@ pub(crate) mod edit;
 
 use std::collections::HashMap;
 
-use eframe::egui::{self, Id, Pos2, Rangef, Rect, Response, Sense, Ui, vec2};
+use egui::{self, Id, Pos2, Rangef, Rect, Response, Sense, Ui, vec2};
 
 use crate::metrics::Metrics;
 use crate::song::{Event, LaneKind, Song, TimeSig};

@@ -1,7 +1,7 @@
 //! The playlist track header menu in the app: each item's action, one undo step
 //! each, and what the app keeps by channel index following its channel when channels move.
 
-use eframe::egui::{Event, Id};
+use egui::{Event, Id};
 
 use super::*;
 use crate::song::{Event as SongEvent, LaneKind};

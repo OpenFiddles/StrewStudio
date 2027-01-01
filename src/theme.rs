@@ -7,7 +7,7 @@
 //! **Defaults.** Built-in themes and user JSON themes are both parsed into a `RawTheme` (every key optional) and
 //! turned into a [`Theme`] by `RawTheme::resolve`, the only place defaults are applied.
 
-use eframe::egui::Color32;
+use egui::Color32;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Fixed (not themeable) record colour, `#FF0000`.

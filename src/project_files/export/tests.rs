@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use eframe::egui::Context;
+use egui::Context;
 use honeydew_audio::sample::decode;
 use honeydew_audio::wav_writer::float32_wav;
 

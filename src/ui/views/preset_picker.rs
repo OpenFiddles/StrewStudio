@@ -81,7 +81,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav, Overlay, rack, sample_picker};

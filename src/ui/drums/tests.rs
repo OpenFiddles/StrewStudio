@@ -1,5 +1,5 @@
-use eframe::egui::epaint::ClippedShape;
-use eframe::egui::{self, Context, Event, PointerButton, RawInput, Shape, Vec2, pos2, vec2};
+use egui::epaint::ClippedShape;
+use egui::{self, Context, Event, PointerButton, RawInput, Shape, Vec2, pos2, vec2};
 
 use super::*;
 use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

@@ -1,6 +1,6 @@
 //! The Scale panel (ID 50), UIHeight 6.5 U.
 
-use eframe::egui::{Color32, Rect, Ui};
+use egui::{Color32, Rect, Ui};
 
 #[cfg(test)]
 use super::pitcher_2::{NOTE_W, NOTE_X, NOTES, drawn_bars};
@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn the_note_bars_follow_p4_to_p15_under_the_note_buttons() {
         use crate::panels::tests::{Rig, card};
-        use eframe::egui::Color32;
+        use egui::Color32;
         let control_fill = crate::theme::theme_by_id(0)
             .colors
             .control_fill

@@ -12,7 +12,7 @@
 
 use std::mem::discriminant;
 
-use eframe::egui::{self};
+use egui::{self};
 use honeydew_audio::device::OutputSnapshot;
 
 use crate::audio_link::AudioLink;

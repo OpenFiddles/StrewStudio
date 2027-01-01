@@ -14,7 +14,7 @@
 //! the rect ([`Button::icon_scale`] is the factor, 1 normally), cut back so the icon never leaves its area, and on a
 //! round button never leaves the disc.
 
-use eframe::egui::{
+use egui::{
     Align2, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo, WidgetType,
 };
 
@@ -218,7 +218,7 @@ mod tests {
     use super::*;
     use crate::icons::icon_edge;
     use crate::metrics::DEFAULT_UI_SCALE;
-    use eframe::egui::{pos2, vec2};
+    use egui::{pos2, vec2};
 
     #[test]
     fn a_round_button_is_a_disc_of_shape_times_half_the_short_side() {

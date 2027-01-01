@@ -10,7 +10,7 @@
 //! margin. The zoom limits take d, [`TimeSig::steps_per_beat`] (TDIV byte 0). Rows and values are
 //! [`crate::song::points::row`] / [`crate::song::points::value_at_row`]; this module turns rows into y.
 
-use eframe::egui::{Pos2, Rangef, Rect, pos2, vec2};
+use egui::{Pos2, Rangef, Rect, pos2, vec2};
 
 use crate::metrics::Metrics;
 use crate::song::points::{self, Point};

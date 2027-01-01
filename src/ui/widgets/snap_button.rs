@@ -9,7 +9,7 @@
 //! [`paint_snap_button`] and [`snap_touch`] are its two halves, for a caller that paints and senses at different points
 //! of its draw order; [`snap_button`] does both.
 
-use eframe::egui::{Color32, Id, Painter, Rect, Sense, Stroke, Ui, Vec2};
+use egui::{Color32, Id, Painter, Rect, Sense, Stroke, Ui, Vec2};
 
 use crate::icons::{IconId, draw_icon};
 use crate::ui::{UiCtx, gesture};
@@ -71,7 +71,7 @@ pub fn snap_touch(ui: &mut Ui, id: Id, cell: Rect, cx: &UiCtx) -> Option<SnapTou
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{
+    use egui::{
         CentralPanel, Context, Event, Frame, PointerButton, RawInput, Shape, pos2, vec2,
     };
 

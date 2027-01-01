@@ -1,7 +1,7 @@
 //! Vertical and horizontal sliders.
 //! The horizontal one is the vertical one turned on its side: same strips, the track runs left to right.
 
-use eframe::egui::{Pos2, Rect, Response, Ui, vec2};
+use egui::{Pos2, Rect, Response, Ui, vec2};
 
 use super::{Control, Law, drag_control, growth, hovered, primary_down_on};
 use crate::ui::UiCtx;
@@ -132,7 +132,7 @@ fn slider(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     fn near(a: f32, b: f32) -> bool {
         (a - b).abs() < 1e-3

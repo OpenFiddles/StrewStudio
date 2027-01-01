@@ -5,7 +5,7 @@
 use std::f64::consts::TAU;
 use std::path::Path;
 
-use eframe::egui::Id;
+use egui::Id;
 
 use super::*;
 use crate::audio_engine::SongAudioEngine;

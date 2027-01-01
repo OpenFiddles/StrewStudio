@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::{AudioCommand, OutputSnapshot};
 
 use crate::audio_engine::LiveInput;
@@ -152,7 +152,7 @@ pub struct HoneydewApp {
     /// After a failed flush: the time (`egui::InputState::time`) to try again at, a second later.
     settings_retry_at: Option<f64>,
     /// Where the settings are kept (`settings::storage`); `None` keeps them for the session only.
-    storage: Option<Box<dyn eframe::Storage>>,
+    storage: Option<Box<dyn crate::settings::Storage>>,
     /// The theme `settings.theme` names.
     theme: Theme,
     song: Song,
@@ -460,7 +460,7 @@ impl HoneydewApp {
     }
 
     /// The app with the settings `storage` holds, kept there as they change.
-    fn with_storage(storage: Option<Box<dyn eframe::Storage>>) -> Self {
+    fn with_storage(storage: Option<Box<dyn crate::settings::Storage>>) -> Self {
         let mut settings = storage
             .as_deref()
             .map_or_else(Settings::default, Settings::load);
@@ -4050,7 +4050,7 @@ mod tests {
     use crate::ui::main_screen::{Regions, TRANSPORT_H};
     use crate::ui::modules_browser::InsertAt;
     use crate::ui::views::{MenuTab, Overlay};
-    use eframe::egui::{Pos2, pos2, vec2};
+    use egui::{Pos2, pos2, vec2};
 
     mod audio_edit;
     mod automation;
@@ -5872,7 +5872,7 @@ mod tests {
         flushes: usize,
     }
 
-    impl eframe::Storage for Spy {
+    impl crate::settings::Storage for Spy {
         fn get_string(&self, key: &str) -> Option<String> {
             self.0.borrow().map.get(key).cloned()
         }

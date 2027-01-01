@@ -9,7 +9,7 @@
 //! The recent control comes from the views as [`Touch`]es: a bound control's press, or its parameter menu's pick of
 //! one of these items, which the app acts on as on this menu's.
 
-use eframe::egui::{Context, Id, Rect};
+use egui::{Context, Id, Rect};
 
 use crate::song::{AutomationTarget, LaneKind, Song};
 use crate::ui::UiCtx;
@@ -177,7 +177,7 @@ impl CtrlMenu {
 mod tests {
     use super::*;
     use crate::ui::offscreen::{Offscreen, SCREEN};
-    use eframe::egui::{Pos2, pos2, vec2};
+    use egui::{Pos2, pos2, vec2};
 
     use CtrlAction::*;
 
@@ -397,7 +397,7 @@ mod tests {
 
         fn frame_at(&mut self, click: Option<Pos2>) {
             let (menu, items, picked) = (&mut self.menu, &self.items, &mut self.picked);
-            let mut f = |ui: &mut eframe::egui::Ui, cx: &UiCtx| {
+            let mut f = |ui: &mut egui::Ui, cx: &UiCtx| {
                 picked.extend(menu.show(ui.ctx(), BUTTON, items, cx));
             };
             match click {
@@ -416,7 +416,7 @@ mod tests {
             });
             let fill = crate::theme::theme_by_id(0).colors.text.to_color32();
             shapes.iter().find_map(|s| match &s.shape {
-                eframe::egui::Shape::Rect(r) if r.fill == fill => Some(r.rect),
+                egui::Shape::Rect(r) if r.fill == fill => Some(r.rect),
                 _ => None,
             })
         }

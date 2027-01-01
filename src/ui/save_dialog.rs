@@ -32,7 +32,7 @@
 //! A preset's dialog (`Save preset`, `Save Rack preset`, `Save Drumset`) and a one-format dialog (`Save as MIDI`) have
 //! no format row: the description names the type, and the title sits at the band's left, level with the close X.
 
-use eframe::egui::{
+use egui::{
     self, Align, Align2, Area, Context, Id, Key, Order, Rect, Sense, TextEdit, Ui, pos2, vec2,
 };
 
@@ -879,7 +879,7 @@ mod tests {
     use crate::project_files::PresetKind;
     use crate::theme::theme_by_id;
     use ExportFormat::*;
-    use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2};
+    use egui::{self, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Shape, pos2};
 
     const SCREEN: Rect = Rect {
         min: pos2(0.0, 0.0),

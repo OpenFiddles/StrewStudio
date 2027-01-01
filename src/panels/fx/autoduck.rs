@@ -2,7 +2,7 @@
 //!
 //! The envelope graph (#7) is module-drawn: [`graph`] draws one ducking cycle, [`duck`], on a gridded frame.
 
-use eframe::egui::{Color32, Id, Rect, Stroke, StrokeKind, Ui};
+use egui::{Color32, Id, Rect, Stroke, StrokeKind, Ui};
 
 use crate::panels::build::*;
 use crate::ui::{UiCtx, widgets};
@@ -157,7 +157,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, pos2, vec2};
+    use egui::{Shape, pos2, vec2};
 
     use super::*;
     use crate::panels::place;
@@ -381,7 +381,7 @@ mod tests {
             assert_eq!(curve.stroke.width, 2.0 * px);
             assert_eq!(
                 curve.stroke.color,
-                eframe::epaint::ColorMode::Solid(Color32::RED)
+                egui::epaint::ColorMode::Solid(Color32::RED)
             );
             assert_eq!(
                 curve.points.len(),

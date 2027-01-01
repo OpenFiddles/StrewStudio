@@ -430,7 +430,7 @@ fn a_message_is_its_lines_with_ok_and_comes_after_the_dialog_to_open_on_top() {
 
 #[test]
 fn an_answer_to_the_newer_version_question_loads_on_yes_only() {
-    let ctx = eframe::egui::Context::default();
+    let ctx = egui::Context::default();
     for (answer, loaded) in [(false, false), (true, true)] {
         let mem = MemFiles::with_file("/songs/New.flm", &synthetic_file(1, "9.0", ""));
         let mut files = files(&mem);
@@ -773,7 +773,7 @@ fn answer_unsaved(files: &mut ProjectFiles, song: &mut Song, answer: Answer) -> 
             ..
         })
     ));
-    let ctx = eframe::egui::Context::default();
+    let ctx = egui::Context::default();
     files.update(&ctx, song, false, Some(answer))
 }
 
@@ -853,7 +853,7 @@ fn the_unsaved_questions_save_is_a_quick_save_into_the_songs_folder_that_never_a
 
 #[test]
 fn a_failed_save_from_the_unsaved_question_shows_its_message_and_drops_the_action() {
-    let ctx = eframe::egui::Context::default();
+    let ctx = egui::Context::default();
     // `/songs/Beat.flm` opened, then edited.
     let opened = |files: &mut ProjectFiles| {
         let mut song = open(files).unwrap();
@@ -1025,14 +1025,14 @@ fn every_quick_save_of_a_song_from_outside_the_songs_folder_writes_into_it() {
     // Ctrl+S and menu Save used to write back into the outside file, the unsaved question's Save into My Songs.
     let ctrl_s = |files: &mut ProjectFiles, song: &mut Song| {
         let ctx = Context::default();
-        let event = eframe::egui::Event::Key {
+        let event = egui::Event::Key {
             key: Key::S,
             physical_key: None,
             pressed: true,
             repeat: false,
             modifiers: Modifiers::COMMAND,
         };
-        let input = eframe::egui::RawInput {
+        let input = egui::RawInput {
             events: vec![event],
             ..Default::default()
         };
@@ -1260,7 +1260,7 @@ fn a_new_song_takes_the_song_options_even_after_the_unsaved_question() {
     files.song_changed();
     assert_eq!(files.replace(Replace::NewWith(options)), None);
     assert!(files.take_overlay().is_some());
-    let ctx = eframe::egui::Context::default();
+    let ctx = egui::Context::default();
     let song = (files.update(&ctx, &mut edited, false, Some(Answer::Yes))).unwrap();
     assert_eq!(
         (song.time_sig, song.tempo_bpm, song.channels.len()),
@@ -1607,7 +1607,7 @@ fn a_factory_template_asks_about_unsaved_changes_first() {
             ..
         })
     ));
-    let ctx = eframe::egui::Context::default();
+    let ctx = egui::Context::default();
     // `Cancel` keeps the song and drops the template.
     assert_eq!(
         files.update(&ctx, &mut edited, false, Some(Answer::No)),

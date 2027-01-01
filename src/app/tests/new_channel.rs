@@ -2,7 +2,7 @@
 //! `Drums` and `Instrument` prompt for their sound from the `+` and from `Insert Channel` alike; and a Drums,
 //! Instrument or Synth channel starts with a clip at the song start, current, its editor open under the picker.
 
-use eframe::egui::Id;
+use egui::Id;
 
 use super::instruments_picker::PLUCK;
 use super::rack_wiring::{click_row, picker_root, types, worker_done};

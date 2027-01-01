@@ -18,7 +18,7 @@
 
 use std::f32::consts::PI;
 
-use eframe::egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
+use egui::{Color32, Id, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
 
 use super::leveller::animate;
 use crate::metrics::Metrics;
@@ -637,7 +637,7 @@ mod tests {
 
     // ---- the note-echo display (#6) ----
 
-    use eframe::egui::{Context, RawInput, Shape, Stroke, pos2, vec2};
+    use egui::{Context, RawInput, Shape, Stroke, pos2, vec2};
 
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::panels::tests::{Rig, U, card, display_shapes};

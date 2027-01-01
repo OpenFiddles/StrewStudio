@@ -1,6 +1,6 @@
 //! The rack and the Modules browser in the app: what the user sees change, and what the audio hears.
 
-use eframe::egui::{Event, Id, Rect};
+use egui::{Event, Id, Rect};
 
 use super::*;
 use crate::panels::cstm::settings_from_cstm;

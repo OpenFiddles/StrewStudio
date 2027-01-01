@@ -3,7 +3,7 @@
 //! taken in before the screens each frame (#198; the web runs a slice a frame). A progress bar, its pass and an abort
 //! X show over the busy screen.
 
-use eframe::egui;
+use egui;
 
 use super::HoneydewApp;
 use crate::metrics::Metrics;

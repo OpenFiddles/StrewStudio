@@ -25,7 +25,7 @@
 //! n = the Rhythm's step count. A Rhythm change re-snaps the kept bipolar position to the new step count
 //! ([`Leaf::lit`](crate::panels::Leaf::lit), [`snap`], the hook [`snap_rotations`]).
 
-use eframe::egui::{Color32, Id, Rect, Stroke, Ui, vec2};
+use egui::{Color32, Id, Rect, Stroke, Ui, vec2};
 use honeydew_audio::analysis;
 
 use super::leveller::animate;
@@ -354,7 +354,7 @@ fn rhythm_display<const RHYTHM: usize>(
     if step.is_some() || pulses.values.iter().any(|&v| v > 0.0) {
         ui.ctx().request_repaint();
     }
-    let head = |painter: &eframe::egui::Painter, alpha: f32| {
+    let head = |painter: &egui::Painter, alpha: f32| {
         if let Some(step) = step {
             let phase = step.rem_euclid(n as f32) / n as f32;
             let text = cx.theme.colors.text.to_color32();
@@ -664,8 +664,8 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::epaint::{CircleShape, TextShape};
-    use eframe::egui::{Pos2, Shape, pos2, vec2};
+    use egui::epaint::{CircleShape, TextShape};
+    use egui::{Pos2, Shape, pos2, vec2};
 
     use super::*;
     use crate::panels::tests::{Rig, U, display_shapes};
@@ -750,7 +750,7 @@ mod tests {
     /// One frame of ARP 1's rhythm display at `ppp` with the defaults changed by `set`, the Arpeggiator's feed `slab`
     /// posted as the rack posts it, at input time `t`, in `ctx`.
     fn fed(
-        ctx: &eframe::egui::Context,
+        ctx: &egui::Context,
         t: f64,
         set: &[(usize, f32)],
         slab: [f32; 4],
@@ -789,7 +789,7 @@ mod tests {
         let rect = Rect::from_min_size(pos2(4.66 * U, 2.45 * U), vec2(4.67 * U, 4.9 * U));
         for ppp in [1.0, 2.0] {
             // Off: the 4-step ring; step 2.5 is 225° round, at α 0.5, radius 0.12 U, last.
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let shapes = fed(&ctx, 0.0, &[(14, 0.0)], [1.0, 2.5, 0.0, 0.0], ppp);
             let Some(Shape::Circle(head)) = shapes.last() else {
                 panic!("{shapes:?}")
@@ -823,7 +823,7 @@ mod tests {
             assert!(at(180.0).radius > at(0.0).radius, "{dots:?}");
             // R3 "x..x" with a rotation of +1: step 1 plays mask[0], drawn at 90°; α 0.35 now.
             let set = [(14, r(3)), (15, 2.0 / 3.0)];
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let shapes = fed(&ctx, 0.0, &set, [1.0, 1.25, 0.0, 0.0], ppp);
             let Some(Shape::Circle(head)) = shapes.last() else {
                 panic!()
@@ -834,7 +834,7 @@ mod tests {
             );
             assert_eq!(head.fill, text.gamma_multiply(0.35));
             // Not running: no playhead.
-            let ctx = eframe::egui::Context::default();
+            let ctx = egui::Context::default();
             let shapes = fed(&ctx, 0.0, &set, [0.0, 0.0, 0.0, 0.0], ppp);
             assert!(
                 !shapes
@@ -1205,7 +1205,7 @@ mod tests {
             .position(|c| matches!(&c.shape, Shape::Circle(c) if c.radius == ring_r));
         let ring = ring.expect("the ring");
         // The display's 14 shapes (ring, 6 steps of 2, start ring) from there; the knob's all before them.
-        let in_knob = |c: &&eframe::egui::epaint::ClippedShape| {
+        let in_knob = |c: &&egui::epaint::ClippedShape| {
             rig.rect_of(17)
                 .contains_rect(c.shape.visual_bounding_rect())
         };
@@ -1286,9 +1286,9 @@ mod tests {
         (rig.module.params[14], rig.module.params[15]) = (r(7), 0.7);
         rig.frame(vec![]);
         let at = rig.rect_of(17).center();
-        rig.frame(vec![eframe::egui::Event::PointerMoved(at)]);
-        rig.press(at, eframe::egui::PointerButton::Primary, true);
-        rig.frame(vec![eframe::egui::Event::PointerMoved(
+        rig.frame(vec![egui::Event::PointerMoved(at)]);
+        rig.press(at, egui::PointerButton::Primary, true);
+        rig.frame(vec![egui::Event::PointerMoved(
             at - vec2(0.0, 200.0),
         )]);
         assert_eq!(rig.changed, [14, 15]);
@@ -1298,7 +1298,7 @@ mod tests {
         );
         rig.press(
             at - vec2(0.0, 200.0),
-            eframe::egui::PointerButton::Primary,
+            egui::PointerButton::Primary,
             false,
         );
     }

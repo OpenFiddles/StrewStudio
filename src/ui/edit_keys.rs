@@ -14,7 +14,7 @@
 //!
 //! [`Scroller`]: crate::ui::scroller::Scroller
 
-use eframe::egui::{Context, Id, InputState};
+use egui::{Context, Id, InputState};
 
 use crate::keymap::{self, Keymap};
 
@@ -121,7 +121,7 @@ pub fn zoom(ctx: &Context) -> [f64; 2] {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use eframe::egui::{Event, Key, Modifiers, os::OperatingSystem};
+    use egui::{Event, Key, Modifiers, os::OperatingSystem};
 
     use super::*;
 

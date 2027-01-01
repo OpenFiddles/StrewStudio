@@ -1,6 +1,6 @@
 //! SONGS `New` through the Song options dialog, and what it writes.
 
-use eframe::egui::Shape;
+use egui::Shape;
 
 use super::*;
 use crate::song::TimeSig;

@@ -2,7 +2,7 @@
 //! `Link to recent control`, the parameter menu's `Add automation track`, and `Delete automation?` when a module that
 //! lanes target is deleted.
 
-use eframe::egui::{Rect, Shape};
+use egui::{Rect, Shape};
 
 use super::*;
 use crate::app::automation::{DELETE_AUTOMATION_TAG, recent_control};

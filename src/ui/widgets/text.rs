@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{Align2, Color32, FontId, Galley, Painter, Rect, Vec2, vec2};
+use egui::{Align2, Color32, FontId, Galley, Painter, Rect, Vec2, vec2};
 
 use crate::metrics::Metrics;
 
@@ -84,7 +84,7 @@ pub fn truncated_bold(
     color: Color32,
     k: usize,
 ) {
-    let shift = rect.translate(eframe::egui::vec2(font.size * BOLD_SHIFT, 0.0));
+    let shift = rect.translate(egui::vec2(font.size * BOLD_SHIFT, 0.0));
     truncated(painter, rect, align, text, font.clone(), color, k);
     truncated(painter, shift, align, text, font, color, k);
 }

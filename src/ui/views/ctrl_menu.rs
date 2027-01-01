@@ -1,6 +1,6 @@
 //! The `•••` CTRL menu of the transport bar: [`crate::ui::ctrl_menu`]'s popup standing on the CTRL button.
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav};
 use crate::ui::ctrl_menu::{CtrlMenu, IMPLEMENTED, main_lane, menu_items};

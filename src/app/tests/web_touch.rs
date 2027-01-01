@@ -1,7 +1,7 @@
 //! A finger's tap in the web build (issue #35): eframe's web backend reports it twice, once from the pointer events and
 //! once from the touch events.
 
-use eframe::egui::{Event, TouchDeviceId, TouchId, TouchPhase};
+use egui::{Event, TouchDeviceId, TouchId, TouchPhase};
 
 use super::*;
 

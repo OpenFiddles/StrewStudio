@@ -23,7 +23,7 @@
 
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{
+use egui::{
     Align2, Color32, Context, DroppedFile, Id, InputState, LayerId, Mesh, Order, Pos2, Rect,
     Response, Shape, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };

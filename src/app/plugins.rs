@@ -6,7 +6,7 @@
 //! and it is the recent control, so REC records it and the CTRL menu automates it. A built-in plugin's knob menu's
 //! `Create automation clip` adds its automation track (#113).
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::HoneydewApp;

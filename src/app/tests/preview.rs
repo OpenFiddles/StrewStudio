@@ -1,6 +1,6 @@
 //! Preview: the editors' toggle that plays the current clip alone.
 
-use eframe::egui::{Color32, Rect, Shape};
+use egui::{Color32, Rect, Shape};
 
 use super::*;
 use crate::song::Event;

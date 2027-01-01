@@ -2,7 +2,7 @@
 //! `Clip.events` sorted by position (stable) with the selection mask (one flag per event) in step. Positions are in
 //! ticks ([`PPQ`] per beat) as `f64` while editing and whole ticks when stored; lengths are `len_beats`.
 
-use eframe::egui::{Pos2, Rect, pos2};
+use egui::{Pos2, Rect, pos2};
 
 use super::Remembered;
 use crate::song::{Clip, Event, PPQ, TimeSig};

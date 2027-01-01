@@ -27,7 +27,7 @@ use std::borrow::Cow;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use eframe::egui::{Context, Key, KeyboardShortcut, Modifiers};
+use egui::{Context, Key, KeyboardShortcut, Modifiers};
 
 use crate::keymap;
 use crate::panels::cstm::tuner_inputs_off;
@@ -477,7 +477,7 @@ pub struct ProjectFiles {
     /// What the FLP export under way could not write, shown once it is saved.
     export_notices: Vec<String>,
     /// A file dropped on the window, until no dialog or message is open.
-    drop_waiting: Option<eframe::egui::DroppedFile>,
+    drop_waiting: Option<egui::DroppedFile>,
     /// The theme file the theme creator's `Import` picked, until [`Self::take_theme_pick`] hands it over.
     theme_pick: Option<(PathBuf, Vec<u8>)>,
     /// The theme creator's `Export` is being written ([`Self::export_theme`]).
@@ -1343,7 +1343,7 @@ impl ProjectFiles {
 
     /// A file dropped on the window: a project file ([`file_kind`]) is read (the web hands its bytes, the desktop its
     /// path) and replaces the song as a picked one; any other file is left alone.
-    fn dropped(&mut self, file: eframe::egui::DroppedFile) -> Option<Song> {
+    fn dropped(&mut self, file: egui::DroppedFile) -> Option<Song> {
         let path = file
             .path
             .clone()
@@ -1568,7 +1568,7 @@ impl ProjectFiles {
         // A project file dropped on the window opens as a picked one does (asking first with unsaved changes), once
         // no dialog or message is open (Playground drops a file it opens a moment after the page loads). Audio files
         // dropped are the playlist's (`ui::file_drag`).
-        let project = |f: &&eframe::egui::DroppedFile| {
+        let project = |f: &&egui::DroppedFile| {
             is_project(f.path.as_deref().unwrap_or(Path::new(&f.name)))
         };
         if let Some(file) = ctx.input(|i| i.raw.dropped_files.iter().find(project).cloned()) {

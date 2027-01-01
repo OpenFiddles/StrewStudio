@@ -5,7 +5,7 @@
 //! audio editors) decide their touches with [`is_long`] and [`left_calm`]; the headers, buttons and controls with
 //! [`press`] / [`long_press`]. egui's own `long_touched` counts touches only, and only after 0.8 s.
 
-use eframe::egui::{Pos2, Rect, Response, Ui, Vec2, response::Flags};
+use egui::{Pos2, Rect, Response, Ui, Vec2, response::Flags};
 
 use crate::metrics::Metrics;
 use crate::song::Event;
@@ -253,7 +253,7 @@ fn crosses(r: Rect, a: Pos2, b: Pos2) -> bool {
 mod tests {
     use super::*;
     use crate::ui::offscreen::{SCREEN, metrics};
-    use eframe::egui::{
+    use egui::{
         CentralPanel, Context, Event, Id, PointerButton, Pos2, RawInput, Rect, Sense, ViewportId,
         pos2, vec2,
     };
@@ -571,7 +571,7 @@ mod tests {
 
     #[test]
     fn a_finger_held_still_300_ms_is_a_long_press_too() {
-        use eframe::egui::{TouchDeviceId, TouchId, TouchPhase};
+        use egui::{TouchDeviceId, TouchId, TouchPhase};
         let mut rig = Rig::new(Sense::click());
         let touch = Event::Touch {
             device_id: TouchDeviceId(0),

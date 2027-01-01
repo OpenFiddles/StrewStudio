@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{Event, Id};
+use egui::{Event, Id};
 use honeydew_audio::builtin_drums::KITS;
 use honeydew_audio::device::AudioRenderer;
 

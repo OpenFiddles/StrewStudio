@@ -21,7 +21,7 @@
 
 use std::sync::Arc;
 
-use eframe::egui::{self, Align2, Area, Id, Order, Rect, Sense, TextEdit, pos2, vec2};
+use egui::{self, Align2, Area, Id, Order, Rect, Sense, TextEdit, pos2, vec2};
 
 use super::{AppCtx, Nav, Overlay};
 use crate::metrics::{FontSize, Metrics};

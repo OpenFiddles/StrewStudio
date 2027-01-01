@@ -71,7 +71,7 @@ use std::iter::Peekable;
 use std::path::{Path, PathBuf};
 use std::str::Chars;
 
-use eframe::egui::{Context, Id, Pos2};
+use egui::{Context, Id, Pos2};
 
 use crate::content;
 use crate::project_files::content::{FOLD_CASE, inside};
@@ -558,7 +558,7 @@ impl PresetPicker {
     /// `lit` ([`KeyStrip::lit`]).
     pub fn keys_on(
         &mut self,
-        ink: eframe::egui::Color32,
+        ink: egui::Color32,
         settings: &crate::settings::Settings,
         lit: (u128, u128),
     ) {

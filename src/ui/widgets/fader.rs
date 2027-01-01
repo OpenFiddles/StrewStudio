@@ -1,7 +1,7 @@
 //! The mixer fader: the vertical slider's track and fill with a rectangular cap instead of the round thumb, and two
 //! unity-gain ticks.
 
-use eframe::egui::{Rect, Response, Ui, pos2, vec2};
+use egui::{Rect, Response, Ui, pos2, vec2};
 
 use super::slider::{HALO, HALO_PX, fill, point, track};
 use super::{Control, Law, drag_control, hovered};

@@ -388,7 +388,7 @@ pub(crate) mod tests {
     #[test]
     fn the_shortcut_files_are_the_content_folders_and_the_user_folders_on_disk() {
         use crate::keymap::{self, tests::fires};
-        use eframe::egui::{Key, Modifiers, os::OperatingSystem::Windows};
+        use egui::{Key, Modifiers, os::OperatingSystem::Windows};
         let tmp = Temp::new("keymap-dirs");
         let files = ProjectFiles::on_disk(&tmp.0);
         assert_eq!(files.keymap_dirs(), (None, Some(tmp.0.as_path())));

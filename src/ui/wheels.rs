@@ -10,7 +10,7 @@
 //!   left out (the CTRL menu still has `Add automation track`).
 //! - Without a channel to play (the master alone), they are disabled, as the keys are.
 
-use eframe::egui::{Align2, Color32, Id, Rect, Ui};
+use egui::{Align2, Color32, Id, Rect, Ui};
 
 use crate::metrics::FontSize;
 use crate::ui::UiCtx;
@@ -85,7 +85,7 @@ mod tests {
     use super::*;
     use crate::theme::theme_by_id;
     use crate::ui::offscreen::Offscreen;
-    use eframe::egui::{Event, PointerButton, Pos2, Shape, pos2, vec2};
+    use egui::{Event, PointerButton, Pos2, Shape, pos2, vec2};
 
     /// The wheels 2 U wide and 5 U tall at the left of a 1170-point screen, under a 1.75 U bar.
     fn rects() -> [Rect; 2] {

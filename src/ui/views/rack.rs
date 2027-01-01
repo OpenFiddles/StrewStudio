@@ -2,7 +2,7 @@
 //! playable; the view is laid out left of it. It slides in and out ([`State::slide`]). It draws in the background
 //! layer, below the Modules browser's `Order::Middle` backdrop.
 
-use eframe::egui::{self, UiBuilder};
+use egui::{self, UiBuilder};
 
 use super::{AppCtx, Nav, Overlay};
 use crate::audio_engine::slicer::write_auto_clip;

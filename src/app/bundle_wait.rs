@@ -3,7 +3,7 @@
 //! and no sound still on its way reads as missing. A program that stood in with its lite one loads in full once all its
 //! parts are in.
 
-use eframe::egui;
+use egui;
 
 use super::HoneydewApp;
 use crate::audio_engine::samples;

@@ -43,7 +43,7 @@
 //! The one clipped text is the XY pad's axis names, drawn with its grid inside the pad (they are placed inside it
 //! anyway). The panel clips everything to its module card.
 
-use eframe::egui::{
+use egui::{
     Align2, Color32, Id, Painter, PointerButton, Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo,
 };
 

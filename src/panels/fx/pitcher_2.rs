@@ -1,6 +1,6 @@
 //! Pitcher 2 (ID 45), UIHeight 8 U.
 
-use eframe::egui::{Color32, Painter, Rect, Ui, pos2, vec2};
+use egui::{Color32, Painter, Rect, Ui, pos2, vec2};
 use honeydew_audio::analysis;
 
 use super::leveller::animate;
@@ -370,7 +370,7 @@ pub(super) const NOTE_W: [f32; 12] = [
 /// before the first note label.
 #[cfg(test)]
 pub(super) fn drawn_bars(rig: &crate::panels::tests::Rig, first: u32) -> Vec<Color32> {
-    use eframe::egui::Shape;
+    use egui::Shape;
     let row = (first..first + 12)
         .map(|n| rig.rect_of(n))
         .reduce(Rect::union)
@@ -504,7 +504,7 @@ mod tests {
         assert_eq!(scale_of(&[0.5; 12], &[Some(0)], 0, 9), 0);
         assert_eq!(scale_of(&[0.51; 12], &[Some(0)], 0, 9), 9);
     }
-    use eframe::egui::Vec2;
+    use egui::Vec2;
 
     use super::*;
     use crate::panels::tests::{Rig, U, card};
@@ -582,17 +582,17 @@ mod tests {
         let notes: Vec<f32> = (0..12).map(|i| f32::from(u8::from(i == 8))).collect();
         let pitch = Pitch::default().step(0.0, (220.0, 207.6523), |c| note_bar(row, c, ppp).left());
         let shapes = |notes: &[f32]| {
-            let out = eframe::egui::Context::default().run(Default::default(), |ctx| {
+            let out = egui::Context::default().run(Default::default(), |ctx| {
                 let ui = Ui::new(
                     ctx.clone(),
-                    eframe::egui::Id::new("row"),
+                    egui::Id::new("row"),
                     Default::default(),
                 );
                 pitch_marks(ui.painter(), row, ppp, notes, &pitch, Color32::RED);
             });
             (out.shapes.into_iter())
                 .map(|c| match c.shape {
-                    eframe::egui::Shape::Rect(r) => (r.rect, r.fill),
+                    egui::Shape::Rect(r) => (r.rect, r.fill),
                     other => panic!("{other:?}"),
                 })
                 .collect::<Vec<_>>()
@@ -707,7 +707,7 @@ mod tests {
         let ticks = speed_ticks(s, 2.0);
         let drawn = |rig: &Rig, tick: Rect| {
             rig.shapes.iter().any(|c| {
-                matches!(&c.shape, eframe::egui::Shape::Rect(r) if r.rect == tick && r.fill == Color32::RED)
+                matches!(&c.shape, egui::Shape::Rect(r) if r.rect == tick && r.fill == Color32::RED)
             })
         };
         assert!(ticks.iter().all(|&t| drawn(&rig, t)));
@@ -781,7 +781,7 @@ mod tests {
         use crate::panels::{place, show};
         use crate::theme::theme_by_id;
         use crate::ui::UiCtx;
-        use eframe::egui::{
+        use egui::{
             CentralPanel, Color32, Context, Event, PointerButton, RawInput, Rect, pos2, vec2,
         };
 

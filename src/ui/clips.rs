@@ -33,7 +33,7 @@
 
 use std::borrow::Cow;
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, FontId, Id, Mesh, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, Vec2,
     pos2, vec2,
 };
@@ -3671,7 +3671,7 @@ mod tests {
     use honeydew_audio::sample::SampleData;
 
     use super::*;
-    use eframe::egui::{Rangef, vec2};
+    use egui::{Rangef, vec2};
 
     const BEAT: f64 = PPQ as f64;
 

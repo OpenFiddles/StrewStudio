@@ -1,6 +1,6 @@
 //! The Spacer panel (ID 34), UIHeight 7 U.
 
-use eframe::egui::{Color32, Id, Painter, Rect, Ui};
+use egui::{Color32, Id, Painter, Rect, Ui};
 use honeydew_audio::analysis;
 
 use super::leveller::animate;
@@ -186,7 +186,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Shape, pos2, vec2};
+    use egui::{Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;

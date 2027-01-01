@@ -7,7 +7,7 @@ use super::{Rig, U, U_PX, check};
 use crate::panels::build::*;
 use crate::panels::{fx, inst, panel_for, place};
 use crate::params::{ModuleSpec, module_spec, modules};
-use eframe::egui::{Rect, pos2, vec2};
+use egui::{Rect, pos2, vec2};
 
 /// Every effect of the registry has a file, and the instrument files are the eight supported types.
 #[test]

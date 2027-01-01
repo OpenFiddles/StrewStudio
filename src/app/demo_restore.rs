@@ -5,7 +5,7 @@
 //! message. The first launch's copy is the app's start hook, with no screen or flash (nothing raises
 //! `Demo songs extracted`).
 
-use eframe::egui;
+use egui;
 
 use super::HoneydewApp;
 use crate::ui::views::{Nav, Overlay};

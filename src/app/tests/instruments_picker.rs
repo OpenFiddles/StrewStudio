@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use eframe::egui::{Id, Rect};
+use egui::{Id, Rect};
 
 use super::rack_wiring::{BROWSER, PICKER, click_row, instance_id, nested_row, types, worker_done};
 use super::*;

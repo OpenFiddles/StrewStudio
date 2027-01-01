@@ -24,7 +24,7 @@
 
 use std::hash::{BuildHasher, RandomState};
 
-use eframe::egui::{
+use egui::{
     Align2, Area, Color32, Context, Id, LayerId, Order, Rect, ScrollArea, Sense, Ui, UiBuilder,
     pos2, scroll_area::ScrollBarVisibility, vec2,
 };
@@ -229,7 +229,7 @@ pub(crate) fn show(
 }
 
 /// A button's rect from its top-left.
-fn button_rect(at: eframe::egui::Pos2, m: &Metrics) -> Rect {
+fn button_rect(at: egui::Pos2, m: &Metrics) -> Rect {
     Rect::from_min_size(at, vec2(m.u(BUTTON[0]), m.u(BUTTON[1])))
 }
 

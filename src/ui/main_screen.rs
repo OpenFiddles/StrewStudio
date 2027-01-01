@@ -4,7 +4,7 @@
 use std::ops::Range;
 use std::time::Duration;
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, Id, Painter, PointerButton, Pos2, Rangef, Rect, Sense, Vec2, pos2, vec2,
 };
 

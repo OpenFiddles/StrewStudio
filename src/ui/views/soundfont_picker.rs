@@ -12,7 +12,7 @@
 //! the channel. Its files keep where they were left, as the other pickers do (#131,
 //! [`crate::ui::preset_picker::PresetPicker::keep_place`]).
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav, rack};

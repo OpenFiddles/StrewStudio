@@ -1,6 +1,6 @@
 //! Compressor (ID 8), UIHeight 7.5 U.
 
-use eframe::egui::{Color32, Id, Painter, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Color32, Id, Painter, Rect, Stroke, StrokeKind, Ui, pos2, vec2};
 use honeydew_audio::MeterSnapshot;
 
 use super::leveller::{animate, bounded, live_meter};
@@ -245,7 +245,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::Shape;
+    use egui::Shape;
 
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
@@ -389,7 +389,7 @@ mod tests {
             theme: &theme,
             m: &m,
         };
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         let feed = MeterSnapshot {
             input_peak: 1.0,
             ..Default::default()
@@ -598,7 +598,7 @@ mod tests {
             theme: &theme,
             m: &m,
         };
-        let mut raw = eframe::egui::RawInput {
+        let mut raw = egui::RawInput {
             screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
             ..Default::default()
         };
@@ -606,7 +606,7 @@ mod tests {
             .entry(raw.viewport_id)
             .or_default()
             .native_pixels_per_point = Some(ppp);
-        let output = eframe::egui::Context::default().run(raw, |ctx| {
+        let output = egui::Context::default().run(raw, |ctx| {
             let ui = Ui::new(ctx.clone(), Id::new("meter"), Default::default());
             meter(ui.painter(), &cx, nine(), Color32::RED, levels);
         });

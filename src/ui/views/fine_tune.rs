@@ -9,7 +9,7 @@
 //! as the dialog closes mid-drag. A gone param (its module deleted, or its channel deleted or undone away) closes the
 //! dialog.
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 
 use super::{AppCtx, Nav};

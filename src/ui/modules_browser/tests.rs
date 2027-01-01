@@ -448,8 +448,8 @@ fn paste_inserts_a_copy_with_a_fresh_id_where_a_pick_would_go() {
 
 // ---- the panel, offscreen ----
 
-use eframe::egui::epaint::ClippedShape;
-use eframe::egui::{self, Event, Key, Modifiers, PointerButton, RawInput, Shape, pos2, vec2};
+use egui::epaint::ClippedShape;
+use egui::{self, Event, Key, Modifiers, PointerButton, RawInput, Shape, pos2, vec2};
 
 use crate::metrics::DEFAULT_UI_SCALE;
 use crate::theme::theme_by_id;

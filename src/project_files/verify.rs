@@ -234,7 +234,7 @@ fn check(
 /// A shortcut file: the keymap loads (on Windows and on a Mac, [`crate::keymap::load`]) merge it and log nothing about
 /// it but its skipped gamepad entries. A file they do not read is unsupported.
 fn shortcuts(path: &Path) -> Outcome {
-    use eframe::egui::os::OperatingSystem;
+    use egui::os::OperatingSystem;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     if !["windows.json", "mac.json", "gamepad.json"].contains(&&*name) {
         return Outcome::Unsupported(".json: a shortcut file the keymap loads do not read");

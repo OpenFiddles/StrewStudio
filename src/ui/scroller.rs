@@ -2,7 +2,7 @@
 //! editor, audio editor): each frame the editor declares its [`Zones`] and lends its view as two [`Axis`]es (x, y) in
 //! its own content units (beats, rows), and writes back what changed.
 
-use eframe::egui::{self, Color32, Id, Pos2, Rangef, Rect, Sense, Vec2};
+use egui::{self, Color32, Id, Pos2, Rangef, Rect, Sense, Vec2};
 
 use crate::ui::{gesture, primary_down_live};
 

@@ -17,7 +17,7 @@
 
 use std::f64::consts::TAU;
 
-use eframe::egui::{Align2, Id, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
+use egui::{Align2, Id, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2, pos2, vec2};
 
 use crate::icons::IconId;
 use crate::metrics::{FontSize, Metrics};
@@ -405,7 +405,7 @@ mod tests {
     use super::*;
 
     use crate::ui::offscreen::{Offscreen, SCREEN, metrics};
-    use eframe::egui;
+    use egui;
 
     /// The screen's centre, C.
     const C: Pos2 = pos2(585.0, 270.0);

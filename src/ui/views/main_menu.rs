@@ -44,7 +44,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::TryRecvError;
 
-use eframe::egui;
+use egui;
 
 use super::sample_picker::{self, Decoding};
 use super::{AppCtx, MenuTab, Nav, Overlay, settings_tab};

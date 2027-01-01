@@ -3,7 +3,7 @@
 //! even inset leaves it centred on the box). The caption takes its own width from the rect's left, the box the rest.
 //! A tap on the box opens the spinner's popup; the caption takes no input.
 
-use eframe::egui::{Align2, Rect, Response, Sense, Ui};
+use egui::{Align2, Rect, Response, Sense, Ui};
 
 use super::spinner::{combo_info, item_popup, open_popup};
 use super::{Control, through_index};

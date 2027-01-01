@@ -34,7 +34,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, TryRecvError};
 use std::time::{Duration, SystemTime};
 
-use eframe::egui::Context;
+use egui::Context;
 
 use super::ProjectFiles;
 use super::content::{CONTENT_FOLDER, FOLD_CASE, in_content_folder, inside, real};

@@ -10,7 +10,7 @@
 //! turned them on ([`enable`]), so a test that reads a menu's items needs no 21 frames first (the laws' own tests turn
 //! them on).
 
-use eframe::egui::{Color32, Context, Id};
+use egui::{Color32, Context, Id};
 
 /// The screen behind a menu or panel: `background` at up to this alpha.
 pub const DIM_ALPHA: f32 = 0.6;

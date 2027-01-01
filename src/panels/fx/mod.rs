@@ -7,7 +7,7 @@ pub(crate) use tremolo::couple_param;
 
 use std::sync::Arc;
 
-use eframe::egui::{Id, Ui};
+use egui::{Id, Ui};
 use honeydew_audio::MeterSnapshot;
 
 mod analyzer;

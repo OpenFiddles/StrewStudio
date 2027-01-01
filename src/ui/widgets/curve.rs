@@ -1,6 +1,6 @@
 //! The curve plot and the envelope curves: the graph knob's contents, and the Tape Stop warp display's later on.
 
-use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2};
+use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, pos2};
 
 /// A(x) = 0.001^(1 − x): exponential, slow start.
 fn exponential(x: f32) -> f32 {

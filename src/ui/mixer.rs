@@ -21,7 +21,7 @@
 //! falling at the meters' release ([`Peak`]). The slot turns the record red once the peak goes over 0 dBFS, until a
 //! tap on the master strip off its controls.
 
-use eframe::egui::{Align2, Id, Pos2, Rect, Ui, UiBuilder, Vec2, pos2, vec2};
+use egui::{Align2, Id, Pos2, Rect, Ui, UiBuilder, Vec2, pos2, vec2};
 use honeydew_audio::device::{ModuleMeter, RELEASE_DB_PER_S};
 
 use crate::icons::draw_icon;
@@ -480,8 +480,8 @@ mod tests {
     use crate::ui::ctrl_menu::CtrlAction;
     use crate::ui::layout::rect_of;
     use crate::ui::offscreen::key_tap;
-    use eframe::egui::epaint::ClippedShape;
-    use eframe::egui::{
+    use egui::epaint::ClippedShape;
+    use egui::{
         self, Color32, Context, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, RawInput,
         Shape,
     };
@@ -626,7 +626,7 @@ mod tests {
                 zoom: 1.0,
                 range: [0.0, f64::from(strips as f32 * UNIT)],
                 zoom_range: [1.0; 2],
-                view: eframe::egui::Rangef::new(0.0, view_w),
+                view: egui::Rangef::new(0.0, view_w),
             };
             axis.max() as f32
         };

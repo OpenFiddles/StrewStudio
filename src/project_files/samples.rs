@@ -163,7 +163,7 @@ impl ProjectFiles {
     /// An audio file dropped on the window (the web hands its bytes, the desktop its path), kept in the user's
     /// [`SAMPLES_FOLDER`] as `Import` keeps a picked one ([`Self::keep_audio`]), so that songs refer to the copy. Returns
     /// where it is kept; a file that does not read shows [`IMPORT_FAILED`] and gives `None`.
-    pub(crate) fn keep_dropped(&mut self, file: &eframe::egui::DroppedFile) -> Option<PathBuf> {
+    pub(crate) fn keep_dropped(&mut self, file: &egui::DroppedFile) -> Option<PathBuf> {
         let path = (file.path.clone()).unwrap_or_else(|| PathBuf::from(&file.name));
         let bytes = match (&file.bytes, &file.path) {
             (Some(bytes), _) => Ok(bytes.to_vec()),
@@ -459,7 +459,7 @@ mod tests {
     /// `Import failed`. It forgets the pick, so the next file opened is a song again.
     #[test]
     fn a_failed_audio_import_says_so_and_forgets_the_pick() {
-        let ctx = eframe::egui::Context::default();
+        let ctx = egui::Context::default();
         let mut song = crate::song::Song::default();
         for (picked, title) in [("Notes.txt", UNSUPPORTED), ("Gone.wav", IMPORT_FAILED)] {
             let mem = MemFiles::with_file("Notes.txt", b"text");

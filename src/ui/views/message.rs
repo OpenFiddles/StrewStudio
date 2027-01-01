@@ -6,7 +6,7 @@
 //! from 1 at each new message, as the screen dims to α 0.6·(1 − a); the text and buttons show once a = 0 and take
 //! input from the start.
 
-use eframe::egui::{self, Area, Color32, Id, LayerId, Order, Rect, ScrollArea, Sense, pos2, vec2};
+use egui::{self, Area, Color32, Id, LayerId, Order, Rect, ScrollArea, Sense, pos2, vec2};
 
 use super::wrap::wrap;
 use super::{Answer, AppCtx, Nav};
@@ -178,7 +178,7 @@ pub fn show_wrapped(
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{
+    use egui::{
         Color32, Context, Event, PointerButton, Pos2, RawInput, Shape, epaint::ClippedShape,
     };
 

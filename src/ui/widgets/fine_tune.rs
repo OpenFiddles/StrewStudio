@@ -7,7 +7,7 @@
 //! Input is the slider's ([`Law::Track`]): relative drag, the fine-tweak modifier and the double-tap reset to
 //! [`Control::default`].
 
-use eframe::egui::{Rect, Response, Ui, vec2};
+use egui::{Rect, Response, Ui, vec2};
 
 use super::slider::{HALO, HALO_PX, fill, point, track};
 use super::{Control, Law, drag_control, hovered, primary_down_on};
@@ -98,7 +98,7 @@ pub fn fine_tune_slider(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use eframe::egui::pos2;
+    use egui::pos2;
 
     const U: f32 = 32.0;
     const T: f32 = 2.0;

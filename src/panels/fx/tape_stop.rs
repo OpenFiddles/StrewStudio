@@ -1,6 +1,6 @@
 //! The Tape Stop panel (ID 42), UIHeight 8.4 U.
 
-use eframe::egui::{Color32, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
+use egui::{Color32, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
 use honeydew_audio::analysis;
 
 use super::live_analysis;
@@ -291,7 +291,7 @@ pub const REFERENCE: Reference = Reference {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{self, Context, Pos2, RawInput, Shape};
+    use egui::{self, Context, Pos2, RawInput, Shape};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

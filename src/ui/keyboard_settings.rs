@@ -24,7 +24,7 @@
 //! - `Reset` is a 1.5 U outline circle with a 6 pt label and the icon buttons 1.25 U ones, each centred in its rect;
 //!   spinners have a 0.75 U caption strip (8 pt) over their body. Everything is in `text`.
 
-use eframe::egui::{Align2, Color32, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::icons::{IconId, draw_icon};
 use crate::metrics::{FontSize, Metrics};
@@ -688,7 +688,7 @@ mod tests {
     use crate::ui::main_screen::Regions;
     use crate::ui::offscreen::{Offscreen, SCREEN, metrics};
     use crate::ui::widgets::pressed;
-    use eframe::egui::{self, epaint::ClippedShape, pos2, vec2};
+    use egui::{self, epaint::ClippedShape, pos2, vec2};
 
     use KeyboardSettingsAction as A;
 

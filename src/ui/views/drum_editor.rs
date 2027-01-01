@@ -26,7 +26,7 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use eframe::egui::{self, Rect, UiBuilder, pos2, vec2};
+use egui::{self, Rect, UiBuilder, pos2, vec2};
 use honeydew_audio::device::{AudioCommand, ModuleMeter};
 
 use super::preset_picker::spawn;

@@ -1,6 +1,6 @@
 //! The PROJECT tab's `Samplerate:` row: the output rate with a thousands separator (`48,000 Hz`).
 
-use eframe::egui::Shape;
+use egui::Shape;
 
 use super::*;
 

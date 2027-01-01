@@ -2,7 +2,7 @@
 //! The rig's control is 96 × 128 at U = 32 with a 24-point label strip: the vertical slider's track is 72 points
 //! long, the horizontal one's 64, and the knob's ring is D = 96 around (148, 176).
 
-use eframe::egui::{CursorIcon, MouseWheelUnit, ScrollArea, Sense};
+use egui::{CursorIcon, MouseWheelUnit, ScrollArea, Sense};
 
 use super::*;
 

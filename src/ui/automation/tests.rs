@@ -1,7 +1,7 @@
 //! The automation editor offscreen. U = 32 points at ppp 1 and 2 (the desktop boost), so the layout is the same in
 //! points at both densities.
 
-use eframe::egui::{
+use egui::{
     self, Color32, Context, Modifiers, PointerButton, Pos2, RawInput, Rect, Shape, Vec2,
     epaint::ClippedShape, pos2, vec2,
 };

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav, held_clip};
 use crate::song::{LaneKind, Song};

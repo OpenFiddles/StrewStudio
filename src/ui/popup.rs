@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use eframe::egui::{
+use egui::{
     self, Align2, Area, Color32, Context, Id, LayerId, Order, Pos2, Rect, ScrollArea, Sense, Vec2,
     pos2, scroll_area::ScrollBarVisibility, vec2,
 };
@@ -477,7 +477,7 @@ mod tests {
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::theme::theme_by_id;
     use crate::ui::offscreen::key_tap;
-    use eframe::egui::{Event, PointerButton, RawInput};
+    use egui::{Event, PointerButton, RawInput};
 
     /// `U` = 32 points at ppp 1.
     fn metrics() -> Metrics {
@@ -1209,7 +1209,7 @@ mod sweep_tests {
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::theme::theme_by_id;
-    use eframe::egui::{Event, PointerButton, RawInput, Shape, epaint::ClippedShape};
+    use egui::{Event, PointerButton, RawInput, Shape, epaint::ClippedShape};
 
     const SCREEN: Rect = Rect {
         min: pos2(0.0, 0.0),

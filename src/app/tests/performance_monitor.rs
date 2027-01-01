@@ -1,7 +1,7 @@
 //! The performance monitor (PROJECT's `Performance` block, and the transport bar's CPU/RAM tap): the data the app
 //! feeds it, and the readout's tap.
 
-use eframe::egui::Shape;
+use egui::Shape;
 
 use super::*;
 use crate::ui::performance::{IDLE_TEXT, footer_line, status_line};

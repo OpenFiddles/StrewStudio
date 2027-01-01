@@ -15,7 +15,7 @@
 //!   it would leave the window's bottom, and kept inside the window.
 //! - **Shortcut.** The action's first key binding in the keymap ([`crate::keymap::Keymap::shortcut`]), `CTRL+K`.
 
-use eframe::egui::{
+use egui::{
     Align2, Color32, Context, Event, Id, LayerId, Order, Pos2, Rect, Stroke, StrokeKind, Ui, pos2,
     vec2,
 };
@@ -208,7 +208,7 @@ fn draw(ctx: &Context, cx: &UiCtx, t: &Tip, alpha: f32) {
     let pad = vec2(m.u(PAD_X), m.u(PAD_Y));
     let label_room = (max_w - 2.0 * pad.x - gap - short.size().x).max(0.0);
     let label_job =
-        eframe::egui::text::LayoutJob::simple(t.label.to_owned(), font.clone(), text, label_room);
+        egui::text::LayoutJob::simple(t.label.to_owned(), font.clone(), text, label_room);
     let label = painter.layout_job(label_job);
     let h = short.size().y.max(label.size().y);
     let size = vec2(label.size().x + gap + short.size().x, h) + 2.0 * pad;
@@ -250,7 +250,7 @@ mod tests {
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
     use crate::theme::theme_by_id;
-    use eframe::egui::{RawInput, Sense, Shape};
+    use egui::{RawInput, Sense, Shape};
 
     /// One frame at `time` with the pointer at `at` (and a click there, `down`): a 40 × 20 control at (100, 100) named
     /// `Tempo`. Whether the tooltip drew.
@@ -265,7 +265,7 @@ mod tests {
             for pressed in [true, false] {
                 events.push(Event::PointerButton {
                     pos: at,
-                    button: eframe::egui::PointerButton::Primary,
+                    button: egui::PointerButton::Primary,
                     pressed,
                     modifiers: Default::default(),
                 });
@@ -284,7 +284,7 @@ mod tests {
                 theme: &theme,
                 m: &m,
             };
-            eframe::egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ctx, |ui| {
                 let rect = Rect::from_min_size(pos2(100.0, 100.0), vec2(40.0, 20.0));
                 ui.interact(rect, Id::new("control"), Sense::click());
                 tip(ui, rect, "Tempo", None);

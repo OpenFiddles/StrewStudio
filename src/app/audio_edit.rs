@@ -28,7 +28,7 @@
 
 use std::path::{Path, PathBuf};
 
-use eframe::egui;
+use egui;
 use honeydew_audio::sample::SampleData;
 use honeydew_audio::sample_edit::{self as ops, frame_at, speed_ratio};
 use honeydew_audio::wav_writer::float32_wav;

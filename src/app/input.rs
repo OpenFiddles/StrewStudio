@@ -2,7 +2,7 @@
 //! song and channel ([`HoneydewApp::rack_input`]), and the latency calibration the settings tab's `Calibrate` starts
 //! ([`HoneydewApp::calibrate`]).
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::{AudioCommand, PingReport};
 
 use super::HoneydewApp;

@@ -3,7 +3,7 @@
 //! plugin's own window). The sliders are the generic editor where the plugin has no window of its own (or it failed),
 //! and each is a bound control: the recent control for REC and the CTRL menu, its moves `SetParam`s.
 
-use eframe::egui::{Align2, Color32, Rect, Ui, pos2, vec2};
+use egui::{Align2, Color32, Rect, Ui, pos2, vec2};
 
 use crate::metrics::FontSize;
 use crate::plugins::{self, State};

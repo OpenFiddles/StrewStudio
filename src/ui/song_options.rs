@@ -13,9 +13,9 @@
 //! menu, second menu) as (beats per bar, subdivision), the tempo as picked. `Time division:` writes (first menu, 4) and
 //! the tempo times division / 4.
 
-use eframe::egui::text::{CCursor, CCursorRange};
-use eframe::egui::text_edit::TextEditState;
-use eframe::egui::{Align, Align2, Id, Key, Pos2, Rect, Sense, TextEdit, Ui, pos2, vec2};
+use egui::text::{CCursor, CCursorRange};
+use egui::text_edit::TextEditState;
+use egui::{Align, Align2, Id, Key, Pos2, Rect, Sense, TextEdit, Ui, pos2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::song::{Song, TimeSig};
@@ -362,11 +362,11 @@ impl SongOptionsDialog {
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::{Color32, Event, Shape};
+    use egui::{Color32, Event, Shape};
 
     use super::*;
     use crate::ui::offscreen::{Offscreen, SCREEN};
-    use eframe::egui::{Key, Modifiers};
+    use egui::{Key, Modifiers};
 
     fn sig(subdivision: u8, beats_per_bar: u8) -> TimeSig {
         TimeSig {

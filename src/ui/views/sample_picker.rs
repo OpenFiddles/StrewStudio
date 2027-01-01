@@ -50,7 +50,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Weak};
 
-use eframe::egui;
+use egui;
 use honeydew_audio::device::AudioCommand;
 use honeydew_audio::sample::{DecodeError, SampleData, decode, decode_parts};
 

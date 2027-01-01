@@ -8,7 +8,7 @@
 
 use std::path::Path;
 
-use eframe::egui;
+use egui;
 
 use super::{AppCtx, Nav};
 use crate::project_files::{FileKind, MIDI_FOLDER};

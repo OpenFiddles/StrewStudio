@@ -4,7 +4,7 @@
 //! the screen dimmed to α 0.6. An instrument or drum channel's dialog is twice as wide, its MIDI input (Honeydew's
 //! own, [`midi_rows`]) on the right.
 
-use eframe::egui::{
+use egui::{
     self, Align, Align2, Area, Color32, Id, Key, Margin, Order, Rect, Sense, TextEdit, Ui, vec2,
 };
 

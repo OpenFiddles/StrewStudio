@@ -38,7 +38,7 @@
 
 use std::f64::consts::TAU;
 
-use eframe::egui::{
+use egui::{
     Context, Event, Id, LayerId, Order, Pos2, Rect, Response, Sense, Stroke, StrokeKind,
     TouchPhase, Ui, response::Flags, text_edit::TextEditState,
 };
@@ -405,7 +405,7 @@ pub fn interact(ui: &Ui, rect: Rect, id: Id, sense: Sense) -> Response {
     if sense.senses_click() && ui.is_enabled() {
         if response.hovered() {
             ui.ctx()
-                .set_cursor_icon(eframe::egui::CursorIcon::PointingHand);
+                .set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         register(ui, id, rect, Kind::Button);
         if activated(ui.ctx(), id) {

@@ -19,7 +19,7 @@
 //!   orientation. A height kept from a taller window is capped at every layout, so a portrait size never covers a
 //!   landscape screen.
 
-use eframe::egui::{Id, Pos2, Rect, Sense, Ui, Vec2};
+use egui::{Id, Pos2, Rect, Sense, Ui, Vec2};
 
 use crate::metrics::Metrics;
 use crate::ui::gesture;
