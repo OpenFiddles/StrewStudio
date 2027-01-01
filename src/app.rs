@@ -2572,6 +2572,124 @@ impl HoneydewApp {
                     }
                     self.song_edited(SongEdit::Final, self.audio.tick());
                 }
+                "setModuleParam" => {
+                    let (Some(channel_id), Some(instance_id), Some(param_index), Some(value)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("instanceId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("param")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|index| i32::try_from(index).ok()),
+                        parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value)),
+                    ) else {
+                        eprintln!("Android module-parameter action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android module-parameter action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(module) = self.song.channels[channel_index].rack.get_mut(instance_id)
+                    else {
+                        eprintln!("Android module-parameter action referenced a missing module");
+                        continue;
+                    };
+                    if !(-3..0).contains(&param_index)
+                        && usize::try_from(param_index)
+                            .ok()
+                            .and_then(|index| module.param_spec(index))
+                            .is_none()
+                    {
+                        eprintln!(
+                            "Android module-parameter action referenced an unsupported parameter"
+                        );
+                        continue;
+                    }
+                    let Some(param) = module.param_mut(param_index) else {
+                        eprintln!(
+                            "Android module-parameter action referenced an invalid parameter"
+                        );
+                        continue;
+                    };
+                    *param = value as f32;
+                    module.init_follows(param_index);
+                    self.audio.send(AudioCommand::SetParam {
+                        channel: channel_index,
+                        instance_id,
+                        index: param_index,
+                        value: value as f32,
+                    });
+                    self.song_edited(SongEdit::ChannelParam, self.audio.tick());
+                }
+                "addModule" => {
+                    let (Some(channel_id), Some(type_id)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("typeId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u16::try_from(id).ok()),
+                    ) else {
+                        eprintln!("Android add-module action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android add-module action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(spec) = crate::params::module_spec(type_id)
+                        .filter(|spec| !spec.legacy && !crate::song::plugin::is_plugin(spec.id))
+                    else {
+                        eprintln!("Android add-module action referenced an unsupported module");
+                        continue;
+                    };
+                    let channel = &mut self.song.channels[channel_index];
+                    let takes = crate::ui::rack::takes(channel);
+                    let fits = match takes {
+                        crate::ui::modules_browser::Takes::Effects => {
+                            spec.role == crate::params::Role::Effect
+                        }
+                        crate::ui::modules_browser::Takes::NoteEffects => matches!(
+                            spec.role,
+                            crate::params::Role::Effect | crate::params::Role::NoteEffect
+                        ),
+                        crate::ui::modules_browser::Takes::Instruments => true,
+                    };
+                    if !fits {
+                        eprintln!(
+                            "Android add-module action selected a module this channel cannot use"
+                        );
+                        continue;
+                    }
+                    crate::ui::modules_browser::add_module(
+                        &mut channel.rack,
+                        type_id,
+                        crate::ui::modules_browser::InsertAt::End,
+                    );
+                    self.files.song_changed();
+                    self.song_edited(SongEdit::Untracked, self.audio.tick());
+                }
                 "save" => self.files.save(&self.song),
                 "saveAs" => self.files.save_as(&self.song),
                 "open" => {
@@ -2738,6 +2856,72 @@ impl HoneydewApp {
                 "pan": channel.params.pan(),
                 "muted": channel.params.0[2] >= 0.5,
                 "solo": channel.params.0[3] >= 0.5,
+                "modules": channel.rack.modules.iter().map(|module| {
+                    let params = module.params.iter().enumerate().filter_map(|(index, value)| {
+                        let spec = module.param_spec(index)?;
+                        Some(serde_json::json!({
+                            "index": index,
+                            "name": spec.name,
+                            "value": value,
+                            "display": spec.kind.text_in(*value, crate::params::TextCx {
+                                params: &module.params,
+                                tempo_bpm: self.song.tempo_bpm,
+                                sample_rate: self.audio.sample_rate().unwrap_or_default() as f32,
+                            }),
+                            "toggle": matches!(spec.kind, crate::params::ParamKind::Toggle),
+                        }))
+                    }).collect::<Vec<_>>();
+                    let common = crate::params::COMMON_PARAMS.iter().enumerate().map(|(index, spec)| {
+                        let value = module.common.0[index];
+                        serde_json::json!({
+                            "index": -1 - index as i32,
+                            "name": spec.name,
+                            "value": value,
+                            "display": spec.kind.text_in(value, crate::params::TextCx::default()),
+                            "toggle": false,
+                        })
+                    }).collect::<Vec<_>>();
+                    serde_json::json!({
+                        "instanceId": module.instance_id,
+                        "title": module.title(),
+                        "parameters": params.into_iter().chain(common).collect::<Vec<_>>(),
+                    })
+                }).collect::<Vec<_>>(),
+                "availableModules": {
+                    let takes = crate::ui::rack::takes(channel);
+                    crate::params::modules()
+                        .chain(crate::params::instruments())
+                        .chain(crate::params::LEMON_MODULES.iter())
+                        .chain([
+                            &crate::params::DYNAMIC_EQ,
+                            &crate::params::MODULATOR,
+                            &crate::params::DE_ESSER,
+                            &crate::params::DENOISE,
+                            &crate::params::HALF_TIME,
+                        ])
+                        .filter(|spec| {
+                            !spec.legacy
+                                && !crate::song::plugin::is_plugin(spec.id)
+                                && match takes {
+                                    crate::ui::modules_browser::Takes::Effects => {
+                                        spec.role == crate::params::Role::Effect
+                                    }
+                                    crate::ui::modules_browser::Takes::NoteEffects => matches!(
+                                        spec.role,
+                                        crate::params::Role::Effect
+                                            | crate::params::Role::NoteEffect
+                                    ),
+                                    crate::ui::modules_browser::Takes::Instruments => true,
+                                }
+                        })
+                        .map(|spec| {
+                            serde_json::json!({
+                                "typeId": spec.id,
+                                "title": spec.display_name,
+                            })
+                        })
+                        .collect::<Vec<_>>()
+                },
             })).collect::<Vec<_>>(),
             "settings": {
                 "multiCore": self.settings.multi_core,

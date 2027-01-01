@@ -15,6 +15,10 @@ android {
     compileSdk = 36
     buildToolsVersion = '36.0.0'
     ndkVersion = '28.0.13004108'
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
 
     defaultConfig {
         applicationId = 'org.openfiddles.strewberry_studio'

@@ -28,11 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SmallTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -195,11 +195,13 @@ private fun TrackScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { pixelsPerBeat = (pixelsPerBeat * 1.25f).coerceAtMost(120f) }) {
-                        Text("+")
-                    }
-                    TextButton(onClick = { pixelsPerBeat = (pixelsPerBeat / 1.25f).coerceAtLeast(8f) }) {
-                        Text("−")
+                    if (selectedTab == 0) {
+                        TextButton(onClick = { pixelsPerBeat = (pixelsPerBeat * 1.25f).coerceAtMost(120f) }) {
+                            Text("+")
+                        }
+                        TextButton(onClick = { pixelsPerBeat = (pixelsPerBeat / 1.25f).coerceAtLeast(8f) }) {
+                            Text("−")
+                        }
                     }
                     if (selectedTab == 0) {
                         Box {
@@ -229,8 +231,8 @@ private fun TrackScreen(
         },
         bottomBar = {
             Column {
-                TabRow(selectedTabIndex = selectedTab) {
-                    listOf("Tracks", "Mixer", "Project", "Settings", "Editor").forEachIndexed { index, label ->
+                ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
+                    listOf("Tracks", "Mixer", "Rack", "Project", "Settings", "Editor").forEachIndexed { index, label ->
                         Tab(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
@@ -280,8 +282,9 @@ private fun TrackScreen(
                 }
                 }
                 1 -> MixerScreen(activity, song) { actionError = it }
-                2 -> ProjectScreen(activity, song) { actionError = it }
-                3 -> SettingsScreen(activity, song) { actionError = it }
+                2 -> RackScreen(activity, song.channels) { actionError = it }
+                3 -> ProjectScreen(activity, song) { actionError = it }
+                4 -> SettingsScreen(activity, song) { actionError = it }
                 else -> EditorScreen(activity, song, selectedClip) { actionError = it }
             }
         }
@@ -418,6 +421,136 @@ private fun MixerScreen(activity: HoneydewActivity, song: TrackSnapshot, onError
             }
         }
     }
+}
+
+@Composable
+private fun RackScreen(
+    activity: HoneydewActivity,
+    channels: List<TrackSnapshot.Channel>,
+    onError: (String?) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(channels, key = { it.id }) { channel ->
+            Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            channel.name,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        var addMenu by remember(channel.id) { mutableStateOf(false) }
+                        Box {
+                            TextButton(
+                                enabled = channel.availableModules.isNotEmpty(),
+                                onClick = { addMenu = true },
+                            ) { Text("Add module") }
+                            DropdownMenu(
+                                expanded = addMenu,
+                                onDismissRequest = { addMenu = false },
+                            ) {
+                                channel.availableModules.forEach { moduleType ->
+                                    DropdownMenuItem(
+                                        text = { Text(moduleType.title) },
+                                        onClick = {
+                                            addMenu = false
+                                            send(
+                                                activity,
+                                                JSONObject()
+                                                    .put("type", "addModule")
+                                                    .put("channelId", channel.id)
+                                                    .put("typeId", moduleType.typeId),
+                                                onError,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (channel.modules.isEmpty()) {
+                        Text("No modules in this channel's rack.")
+                    }
+                    channel.modules.forEach { module ->
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(module.title, style = MaterialTheme.typography.titleSmall)
+                            module.parameters.forEach { param ->
+                                if (param.toggle) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(param.name, modifier = Modifier.weight(1f))
+                                        Switch(
+                                            checked = param.value >= 0.5f,
+                                            onCheckedChange = { enabled ->
+                                                sendModuleParam(
+                                                    activity,
+                                                    channel.id,
+                                                    module.instanceId,
+                                                    param.index,
+                                                    if (enabled) 1f else 0f,
+                                                    onError,
+                                                )
+                                            },
+                                        )
+                                    }
+                                } else {
+                                    var value by remember(
+                                        channel.id,
+                                        module.instanceId,
+                                        param.index,
+                                        param.value,
+                                    ) { mutableFloatStateOf(param.value) }
+                                    Text("${param.name} · ${param.display}")
+                                    Slider(
+                                        value = value,
+                                        onValueChange = { value = it },
+                                        onValueChangeFinished = {
+                                            sendModuleParam(
+                                                activity,
+                                                channel.id,
+                                                module.instanceId,
+                                                param.index,
+                                                value,
+                                                onError,
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun sendModuleParam(
+    activity: HoneydewActivity,
+    channelId: Int,
+    instanceId: Int,
+    paramIndex: Int,
+    value: Float,
+    onError: (String?) -> Unit,
+) {
+    send(
+        activity,
+        JSONObject()
+            .put("type", "setModuleParam")
+            .put("channelId", channelId)
+            .put("instanceId", instanceId)
+            .put("param", paramIndex)
+            .put("value", value),
+        onError,
+    )
 }
 
 @Composable
@@ -1194,6 +1327,24 @@ private data class TrackSnapshot(
         val pan: Float,
         val muted: Boolean,
         val solo: Boolean,
+        val modules: List<Module>,
+        val availableModules: List<ModuleType>,
+    )
+
+    data class ModuleType(val typeId: Int, val title: String)
+
+    data class Module(
+        val instanceId: Int,
+        val title: String,
+        val parameters: List<ModuleParam>,
+    )
+
+    data class ModuleParam(
+        val index: Int,
+        val name: String,
+        val value: Float,
+        val display: String,
+        val toggle: Boolean,
     )
 
     companion object {
@@ -1246,6 +1397,27 @@ private data class TrackSnapshot(
             val channelsJson = root.getJSONArray("channels")
             val channels = List(channelsJson.length()) { i ->
                 val channel = channelsJson.getJSONObject(i)
+                val modulesJson = channel.getJSONArray("modules")
+                val modules = List(modulesJson.length()) { j ->
+                    val module = modulesJson.getJSONObject(j)
+                    val paramsJson = module.getJSONArray("parameters")
+                    val params = List(paramsJson.length()) { k ->
+                        val param = paramsJson.getJSONObject(k)
+                        ModuleParam(
+                            param.getInt("index"),
+                            param.getString("name"),
+                            param.getDouble("value").toFloat(),
+                            param.getString("display"),
+                            param.getBoolean("toggle"),
+                        )
+                    }
+                    Module(module.getInt("instanceId"), module.getString("title"), params)
+                }
+                val availableJson = channel.getJSONArray("availableModules")
+                val availableModules = List(availableJson.length()) { j ->
+                    val module = availableJson.getJSONObject(j)
+                    ModuleType(module.getInt("typeId"), module.getString("title"))
+                }
                 Channel(
                     channel.getInt("id"),
                     channel.getString("name"),
@@ -1254,6 +1426,8 @@ private data class TrackSnapshot(
                     channel.getDouble("pan").toFloat(),
                     channel.getBoolean("muted"),
                     channel.getBoolean("solo"),
+                    modules,
+                    availableModules,
                 )
             }
             val settingsJson = root.getJSONObject("settings")
