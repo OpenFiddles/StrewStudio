@@ -75,7 +75,7 @@ public final class HoneydewDocuments extends DocumentsProvider {
                 .add(Root.COLUMN_DOCUMENT_ID, ROOT)
                 .add(Root.COLUMN_TITLE, getContext().getString(R.string.app_name))
                 .add(Root.COLUMN_FLAGS, Root.FLAG_SUPPORTS_CREATE | Root.FLAG_SUPPORTS_IS_CHILD | Root.FLAG_LOCAL_ONLY)
-                .add(Root.COLUMN_ICON, R.drawable.honeydew)
+                .add(Root.COLUMN_ICON, R.drawable.strewberry_studio)
                 .add(Root.COLUMN_MIME_TYPES, "*/*")
                 .add(Root.COLUMN_AVAILABLE_BYTES, root.getFreeSpace());
         return cursor;

@@ -61,6 +61,8 @@ public final class HoneydewActivity extends NativeActivity {
     private static native void onLeaving();
     private static native void onBack();
     private static native void onLibraryFolderPicked(String path, String error);
+    public static native String trackSnapshot();
+    public static native boolean submitTrackAction(String action);
 
     private static final int OPEN_DOCUMENT = 1;
     private static final int OPEN_FOLDER = 2;
@@ -90,6 +92,7 @@ public final class HoneydewActivity extends NativeActivity {
         // Publish physical density before NativeActivity starts the Rust app thread.
         onDisplayDpi(getResources().getDisplayMetrics().xdpi);
         super.onCreate(state);
+        MaterialTrackScreenKt.installMaterialTrackScreen(this);
         hideSystemBars();
         getSystemService(AudioManager.class).registerAudioDeviceCallback(outputs, null);
         // Back goes to the app (Android 13 and up; older ones send it as a key): it closes the topmost message, popup

@@ -1,5 +1,6 @@
 //! Android's NativeActivity entry point and access to app-private storage and APK assets.
 
+use std::collections::VecDeque;
 use std::ffi::CString;
 use std::io::Read;
 use std::path::PathBuf;
@@ -13,6 +14,128 @@ use crate::recording::input::{InputRing, Mic};
 
 static ACTIVITY: Mutex<Option<AndroidApp>> = Mutex::new(None);
 static DISPLAY_DPI: AtomicU32 = AtomicU32::new(0);
+static TRACK_SNAPSHOT: Mutex<Option<String>> = Mutex::new(None);
+static TRACK_ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+static TRACK_CONTEXT: Mutex<Option<eframe::egui::Context>> = Mutex::new(None);
+static LEGACY_UI_REQUESTED: AtomicBool = AtomicBool::new(false);
+static MATERIAL_AUDIO_GESTURE: AtomicBool = AtomicBool::new(false);
+const MAX_TRACK_ACTIONS: usize = 64;
+const MAX_TRACK_ACTION_BYTES: usize = 4096;
+
+pub fn request_material_audio_start() {
+    MATERIAL_AUDIO_GESTURE.store(true, Ordering::Release);
+}
+
+pub fn take_material_audio_gesture() -> bool {
+    MATERIAL_AUDIO_GESTURE.swap(false, Ordering::AcqRel)
+}
+
+pub fn show_legacy_ui() {
+    LEGACY_UI_REQUESTED.store(true, Ordering::Release);
+}
+
+pub fn legacy_ui_requested() -> bool {
+    LEGACY_UI_REQUESTED.load(Ordering::Acquire)
+}
+
+pub fn show_material_ui() {
+    LEGACY_UI_REQUESTED.store(false, Ordering::Release);
+}
+
+pub fn publish_track_snapshot(snapshot: String) {
+    match TRACK_SNAPSHOT.lock() {
+        Ok(mut latest) => *latest = Some(snapshot),
+        Err(error) => eprintln!("Android track snapshot lock failed: {error}"),
+    }
+}
+
+pub fn set_track_context(context: eframe::egui::Context) {
+    match TRACK_CONTEXT.lock() {
+        Ok(mut latest) => *latest = Some(context),
+        Err(error) => eprintln!("Android track context lock failed: {error}"),
+    }
+}
+
+pub fn take_track_actions() -> Vec<String> {
+    match TRACK_ACTIONS.lock() {
+        Ok(mut actions) => actions.drain(..).collect(),
+        Err(error) => {
+            eprintln!("Android track action lock failed: {error}");
+            Vec::new()
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_trackSnapshot(
+    mut env: jni::JNIEnv<'_>,
+    _class: jni::objects::JClass<'_>,
+) -> jni::sys::jstring {
+    let snapshot = match TRACK_SNAPSHOT.lock() {
+        Ok(snapshot) => snapshot.clone(),
+        Err(error) => {
+            eprintln!("Android track snapshot lock failed: {error}");
+            None
+        }
+    };
+    match snapshot {
+        Some(json) => match env.new_string(json) {
+            Ok(value) => value.into_raw(),
+            Err(error) => {
+                eprintln!("Android track snapshot could not be returned to Kotlin: {error}");
+                std::ptr::null_mut()
+            }
+        },
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_submitTrackAction(
+    mut env: jni::JNIEnv<'_>,
+    _class: jni::objects::JClass<'_>,
+    action: jni::objects::JString<'_>,
+) -> jni::sys::jboolean {
+    let action = match env.get_string(&action) {
+        Ok(action) => action.to_string_lossy().into_owned(),
+        Err(error) => {
+            eprintln!("Android track action could not be read: {error}");
+            return jni::sys::JNI_FALSE;
+        }
+    };
+    if action.len() > MAX_TRACK_ACTION_BYTES {
+        eprintln!("Android track action exceeded the size limit");
+        return jni::sys::JNI_FALSE;
+    }
+    let queued = match TRACK_ACTIONS.lock() {
+        Ok(mut actions) if actions.len() < MAX_TRACK_ACTIONS => {
+            actions.push_back(action);
+            true
+        }
+        Ok(_) => false,
+        Err(error) => {
+            eprintln!("Android track action lock failed: {error}");
+            false
+        }
+    };
+    if queued {
+        let context = match TRACK_CONTEXT.lock() {
+            Ok(context) => context.clone(),
+            Err(error) => {
+                eprintln!("Android track context lock failed: {error}");
+                None
+            }
+        };
+        if let Some(context) = context {
+            context.request_repaint();
+        }
+    }
+    if queued {
+        jni::sys::JNI_TRUE
+    } else {
+        jni::sys::JNI_FALSE
+    }
+}
 
 /// The Activity refreshes physical density at creation and configuration changes; zero means unavailable.
 pub fn display_dpi() -> f32 {
@@ -650,6 +773,9 @@ fn android_main(app: AndroidApp) {
         Box::new(|cc| Ok(Box::new(crate::app::HoneydewApp::new(cc)))),
     ) {
         eprintln!("Honeydew could not start: {err}");
+    }
+    if let Ok(mut context) = TRACK_CONTEXT.lock() {
+        *context = None;
     }
     quit();
     crate::android_text::reset();

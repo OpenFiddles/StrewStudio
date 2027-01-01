@@ -14,6 +14,8 @@ licensed as Free for commercial use WITH ATTRIBUTION, credited in the README and
 - `honeydew-mono.svg`: the silhouette (a copy of the owner's file).
 - `honeydew-mono-{48,64,128,256}.png`: its rasterisations, white on transparency: the in-app logo (`AppLogo`, tinted by
   the draw: `menuFill` on the main screen's logo button, `text` in the main menu header; `src/icons/logo.rs`).
+- `strewberry-studio.svg`: the original strawberry icon for the Android Strewberry Studio app identity. The Android
+  launcher and Documents provider use its matching `android/app/src/main/res/drawable/strewberry_studio.xml` vector.
 
 Both sources have a 1200 × 1000 viewBox with the melon in x 185–1008, y 105–873. The coloured rasterisations crop it
 to the square `176.5 69.25 840 840` around the coloured melon. The silhouette (x 184.75–977, y 105.25–873.25) is

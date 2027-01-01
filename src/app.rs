@@ -17,6 +17,8 @@ use crate::settings::{self, Settings};
 use crate::song::chords::ChordSet;
 use crate::song::scales::{CHROMATIC, SCALE_MASKS};
 use crate::song::{AutomationTarget, Channel, ChannelKind, LaneKind, Song};
+#[cfg(target_os = "android")]
+use crate::song::{Event, PPQ, SynthKind};
 use crate::theme::{Theme, theme_by_id};
 use crate::ui::UiCtx;
 use crate::ui::add_channel_menu::AddChannelPick;
@@ -158,6 +160,10 @@ pub struct HoneydewApp {
     /// ([`Song::zooms_to_units`]).
     u_px: f32,
     main_screen: MainScreen,
+    #[cfg(target_os = "android")]
+    material_seek: Option<u64>,
+    #[cfg(target_os = "android")]
+    material_snapshot_at: f64,
     /// The view shown and the overlays open.
     nav: Navigation,
     /// The views' and overlays' own state.
@@ -313,6 +319,10 @@ impl Default for HoneydewApp {
             song: Song::default(),
             u_px: Metrics::from_pixels_per_point(1.0, crate::metrics::DEFAULT_UI_SCALE).u_px(),
             main_screen: MainScreen::default(),
+            #[cfg(target_os = "android")]
+            material_seek: None,
+            #[cfg(target_os = "android")]
+            material_snapshot_at: -1.0,
             nav: Navigation::default(),
             slots: Slots::default(),
             #[cfg(test)]
@@ -419,6 +429,8 @@ impl HoneydewApp {
         // The library folders (Honeydew change, #144), before the last song reads its samples.
         let (user, added) = (app.files.user_dir(), &app.settings.library_folders);
         crate::ui::main_menu::library::set_library_folders(user, added);
+        #[cfg(target_os = "android")]
+        crate::android::set_track_context(cc.egui_ctx.clone());
         #[cfg(target_os = "android")]
         crate::android::request_orientation(app.settings.android_orientation());
         app.midi.link = crate::midi::device::MidiLink::platform(cc.egui_ctx.clone());
@@ -2003,6 +2015,1020 @@ impl HoneydewApp {
         self.insert_channel(self.song.channels.len(), kind, tick);
     }
 
+    #[cfg(target_os = "android")]
+    fn material_track_actions(&mut self, ctx: &egui::Context) {
+        for action in crate::android::take_track_actions() {
+            let parsed = match serde_json::from_str::<serde_json::Value>(&action) {
+                Ok(parsed) => parsed,
+                Err(error) => {
+                    eprintln!("Android track action was invalid JSON: {error}");
+                    continue;
+                }
+            };
+            let Some(kind) = parsed.get("type").and_then(serde_json::Value::as_str) else {
+                eprintln!("Android track action had no type");
+                continue;
+            };
+            match kind {
+                "showLegacy" => {
+                    crate::android::show_legacy_ui();
+                }
+                "showMaterial" => crate::android::show_material_ui(),
+                "togglePlay" => {
+                    self.main_screen.playing = !self.main_screen.playing;
+                    self.audio.send(if self.main_screen.playing {
+                        AudioCommand::Play
+                    } else {
+                        AudioCommand::Stop
+                    });
+                    if self.main_screen.playing {
+                        crate::android::request_material_audio_start();
+                    }
+                }
+                "seek" => {
+                    let Some(tick) = parsed
+                        .get("tick")
+                        .and_then(serde_json::Value::as_u64)
+                        .filter(|tick| *tick <= u64::from(u32::MAX))
+                    else {
+                        eprintln!("Android seek action had an invalid tick");
+                        continue;
+                    };
+                    if self.audio.running() {
+                        self.audio.send(AudioCommand::Seek(tick));
+                    } else {
+                        self.material_seek = Some(tick);
+                        crate::android::request_material_audio_start();
+                    }
+                }
+                "addTrack" => {
+                    let tick = self.audio.tick();
+                    let kind = match parsed.get("kind").and_then(serde_json::Value::as_str) {
+                        Some("drums") => ChannelKind::Drums,
+                        Some("audio") => ChannelKind::AudioClip,
+                        Some("record") => ChannelKind::AudioRecord,
+                        Some("synth") | None => ChannelKind::Synth(SynthKind::MiniSynth),
+                        Some(kind) => {
+                            eprintln!(
+                                "Android add-track action referenced an unsupported kind: {kind}"
+                            );
+                            continue;
+                        }
+                    };
+                    let Some(index) = self.song.insert_channel(self.song.channels.len(), kind)
+                    else {
+                        eprintln!("Android could not add a track: channel ID limit reached");
+                        continue;
+                    };
+                    let bar_beats = f64::from(self.song.time_sig.bar_beats());
+                    if let Some(lane) = self.song.channels[index].lanes.iter_mut().find(|lane| {
+                        matches!(
+                            lane.kind,
+                            LaneKind::Notes | LaneKind::Drums | LaneKind::Audio
+                        )
+                    }) {
+                        lane.add_clip(0, bar_beats);
+                    }
+                    self.selected_channel = index;
+                    self.song_edited(SongEdit::Final, tick);
+                }
+                "setTempo" => {
+                    let Some(tempo) = parsed
+                        .get("value")
+                        .and_then(serde_json::Value::as_f64)
+                        .filter(|tempo| (10.0..=999.0).contains(tempo))
+                    else {
+                        eprintln!("Android tempo action had an invalid value");
+                        continue;
+                    };
+                    self.song.set_tempo(tempo);
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "setChannelParam" => {
+                    let (Some(channel_id), Some(param), Some(value)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("param")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|param| usize::try_from(param).ok()),
+                        parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite()),
+                    ) else {
+                        eprintln!("Android channel-param action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android channel-param action referenced a missing channel");
+                        continue;
+                    };
+                    if param > 3 {
+                        eprintln!(
+                            "Android channel-param action referenced an unsupported parameter"
+                        );
+                        continue;
+                    }
+                    let value = match param {
+                        0 | 2 | 3 => value.clamp(0.0, 1.0) as f32,
+                        1 => value.clamp(-1.0, 1.0) as f32,
+                        _ => unreachable!(),
+                    };
+                    self.song.channels[channel_index].params.0[param] = value;
+                    self.audio.send(AudioCommand::SetParam {
+                        channel: channel_index,
+                        instance_id: 0,
+                        index: param as i32,
+                        value,
+                    });
+                    self.song_edited(SongEdit::ChannelParam, self.audio.tick());
+                }
+                "setSetting" => {
+                    let (Some(key), Some(value)) = (
+                        parsed.get("key").and_then(serde_json::Value::as_str),
+                        parsed.get("value").and_then(serde_json::Value::as_bool),
+                    ) else {
+                        eprintln!("Android setting action had invalid fields");
+                        continue;
+                    };
+                    match key {
+                        "multiCore" => self.settings.multi_core = value,
+                        "playTruncatedNotes" => self.settings.play_truncated_notes = value,
+                        "countIn" => self.settings.count_in = value,
+                        "recMetronome" => self.settings.rec_metronome = value,
+                        "ghostNotes" => self.settings.ghost_notes = value,
+                        "continuousScroll" => self.settings.continuous_scroll = value,
+                        "showHiddenTracks" => self.settings.show_hidden_tracks = value,
+                        _ => {
+                            eprintln!(
+                                "Android setting action referenced an unsupported setting: {key}"
+                            );
+                            continue;
+                        }
+                    }
+                }
+                "addNote" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(pos), Some(key)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pos")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pos| u32::try_from(pos).ok()),
+                        parsed
+                            .get("key")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|key| u8::try_from(key).ok())
+                            .filter(|key| *key <= 127),
+                    ) else {
+                        eprintln!("Android add-note action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android add-note action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(lane) = self.song.channels[channel_index].lanes.get_mut(lane_index)
+                    else {
+                        eprintln!("Android add-note action referenced a missing lane");
+                        continue;
+                    };
+                    if lane.kind != LaneKind::Notes {
+                        eprintln!("Android add-note action referenced a non-notes lane");
+                        continue;
+                    }
+                    let Some(clip) = lane.clips.iter_mut().find(|clip| clip.id == clip_id) else {
+                        eprintln!("Android add-note action referenced a missing clip");
+                        continue;
+                    };
+                    let loop_ticks = clip.loop_ticks().unwrap_or(0.0);
+                    if f64::from(pos) >= loop_ticks {
+                        eprintln!("Android add-note action position was outside the clip loop");
+                        continue;
+                    }
+                    clip.events.push(Event::Note {
+                        pos,
+                        len_beats: 0.25,
+                        key,
+                        velocity: Event::DEFAULT_VELOCITY,
+                        pan: Event::DEFAULT_PAN,
+                        slide: false,
+                    });
+                    clip.events.sort_by_key(Event::pos);
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "deleteNote" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(pos), Some(key)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pos")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pos| u32::try_from(pos).ok()),
+                        parsed
+                            .get("key")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|key| u8::try_from(key).ok())
+                            .filter(|key| *key <= 127),
+                    ) else {
+                        eprintln!("Android delete-note action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android delete-note action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Notes)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!("Android delete-note action referenced a missing notes clip");
+                        continue;
+                    };
+                    let Some(index) = clip.events.iter().position(
+                        |event| matches!(event, Event::Note { pos: event_pos, key: event_key, .. } if *event_pos == pos && *event_key == key),
+                    ) else {
+                        eprintln!("Android delete-note action referenced a missing note");
+                        continue;
+                    };
+                    clip.events.remove(index);
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "toggleDrumHit" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(pos), Some(pad)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pos")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pos| u32::try_from(pos).ok()),
+                        parsed
+                            .get("pad")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pad| u8::try_from(pad).ok())
+                            .filter(|pad| *pad < 32),
+                    ) else {
+                        eprintln!("Android drum-hit action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android drum-hit action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(lane) = self.song.channels[channel_index].lanes.get_mut(lane_index)
+                    else {
+                        eprintln!("Android drum-hit action referenced a missing lane");
+                        continue;
+                    };
+                    if lane.kind != LaneKind::Drums {
+                        eprintln!("Android drum-hit action referenced a non-drum lane");
+                        continue;
+                    }
+                    let Some(clip) = lane.clips.iter_mut().find(|clip| clip.id == clip_id) else {
+                        eprintln!("Android drum-hit action referenced a missing clip");
+                        continue;
+                    };
+                    let loop_ticks = clip.loop_ticks().unwrap_or(0.0);
+                    if f64::from(pos) >= loop_ticks {
+                        eprintln!("Android drum-hit action position was outside the clip loop");
+                        continue;
+                    }
+                    if let Some(index) = clip.events.iter().position(
+                        |event| matches!(event, Event::Drum { pos: event_pos, pad: event_pad, .. } if *event_pos == pos && *event_pad == pad),
+                    ) {
+                        clip.events.remove(index);
+                    } else {
+                        clip.events.push(Event::Drum {
+                            pos,
+                            len_beats: 0.25,
+                            pad,
+                            velocity: Event::DEFAULT_VELOCITY,
+                            pan: Event::DEFAULT_PAN,
+                            value: Event::DEFAULT_PITCH,
+                            repeat: 0,
+                        });
+                        clip.events.sort_by_key(Event::pos);
+                    }
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "addAutomationPoint" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(pos), Some(value)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pos")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pos| u32::try_from(pos).ok()),
+                        parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value)),
+                    ) else {
+                        eprintln!("Android add-automation-point action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!(
+                            "Android add-automation-point action referenced a missing channel"
+                        );
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Automation)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!(
+                            "Android add-automation-point action referenced a missing automation clip"
+                        );
+                        continue;
+                    };
+                    if f64::from(pos) >= clip.loop_ticks().unwrap_or(0.0) {
+                        eprintln!(
+                            "Android add-automation-point position was outside the clip loop"
+                        );
+                        continue;
+                    }
+                    let key = crate::song::points::PointKey::Automation;
+                    let mut points = crate::song::points::points(clip, key);
+                    points.push(crate::song::points::Point {
+                        tick: pos,
+                        value: crate::song::points::raw(value as f32),
+                        shape: Default::default(),
+                    });
+                    points.sort_by_key(|point| point.tick);
+                    crate::song::points::set_points(clip, key, points);
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "updateAutomationPoint" | "deleteAutomationPoint" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(point_index)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pointIndex")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|index| usize::try_from(index).ok()),
+                    ) else {
+                        eprintln!("Android automation-point action had invalid fields");
+                        continue;
+                    };
+                    let update = if kind == "updateAutomationPoint" {
+                        let Some(value) = parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value))
+                        else {
+                            eprintln!("Android update-automation-point action had invalid values");
+                            continue;
+                        };
+                        Some(value as f32)
+                    } else {
+                        None
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android automation-point action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Automation)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!(
+                            "Android automation-point action referenced a missing automation clip"
+                        );
+                        continue;
+                    };
+                    let key = crate::song::points::PointKey::Automation;
+                    let mut points = crate::song::points::points(clip, key);
+                    if point_index >= points.len() {
+                        eprintln!("Android automation-point action referenced a missing point");
+                        continue;
+                    }
+                    if let Some(value) = update {
+                        points[point_index].value = crate::song::points::raw(value);
+                        let shape_kind = match parsed.get("shape") {
+                            None => Some(points[point_index].shape.kind),
+                            Some(shape) => match shape.as_str() {
+                                Some("linear") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Linear)
+                                }
+                                Some("square") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Square)
+                                }
+                                Some("smooth") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Smooth)
+                                }
+                                Some("stairs") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Stairs)
+                                }
+                                _ => None,
+                            },
+                        };
+                        let tension = match parsed.get("tension") {
+                            None => Some(points[point_index].shape.tension),
+                            Some(tension) => tension
+                                .as_u64()
+                                .and_then(|value| u8::try_from(value).ok())
+                                .filter(|value| *value <= 100),
+                        };
+                        let (Some(shape_kind), Some(tension)) = (shape_kind, tension) else {
+                            eprintln!("Android automation-point action had invalid curve settings");
+                            continue;
+                        };
+                        points[point_index].shape = crate::song::points::Shape {
+                            kind: shape_kind,
+                            tension,
+                        };
+                        crate::song::points::set_points(clip, key, points);
+                    } else {
+                        points.remove(point_index);
+                        crate::song::points::set_points(clip, key, points);
+                    }
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "setAudioClip" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                    ) else {
+                        eprintln!("Android audio-clip action had invalid coordinates");
+                        continue;
+                    };
+                    let visible_length_field = parsed.get("visibleLengthBeats");
+                    let visible_length = visible_length_field
+                        .and_then(serde_json::Value::as_f64)
+                        .filter(|length| length.is_finite() && (0.25..=65_536.0).contains(length));
+                    let reverse_field = parsed.get("reverse");
+                    let reverse = reverse_field.and_then(serde_json::Value::as_bool);
+                    if (visible_length_field.is_some() && visible_length.is_none())
+                        || (reverse_field.is_some() && reverse.is_none())
+                    {
+                        eprintln!("Android audio-clip action had invalid values");
+                        continue;
+                    }
+                    if visible_length.is_none() && reverse.is_none() {
+                        eprintln!("Android audio-clip action had no valid changes");
+                        continue;
+                    }
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android audio-clip action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Audio)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!("Android audio-clip action referenced a missing audio clip");
+                        continue;
+                    };
+                    if reverse.is_some() && clip.file.sample.is_none() {
+                        eprintln!("Android audio-clip action targeted a clip without a sample");
+                        continue;
+                    }
+                    if let Some(length) = visible_length {
+                        clip.visible_len_beats = length;
+                    }
+                    if let (Some(reverse), Some(sample)) =
+                        (reverse, clip.file.sample.as_deref_mut())
+                    {
+                        sample.file.reverse = reverse;
+                    }
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "setModuleParam" => {
+                    let (Some(channel_id), Some(instance_id), Some(param_index), Some(value)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("instanceId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("param")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|index| i32::try_from(index).ok()),
+                        parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value)),
+                    ) else {
+                        eprintln!("Android module-parameter action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android module-parameter action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(module) = self.song.channels[channel_index].rack.get_mut(instance_id)
+                    else {
+                        eprintln!("Android module-parameter action referenced a missing module");
+                        continue;
+                    };
+                    if !(-3..0).contains(&param_index)
+                        && usize::try_from(param_index)
+                            .ok()
+                            .and_then(|index| module.param_spec(index))
+                            .is_none()
+                    {
+                        eprintln!(
+                            "Android module-parameter action referenced an unsupported parameter"
+                        );
+                        continue;
+                    }
+                    let Some(param) = module.param_mut(param_index) else {
+                        eprintln!(
+                            "Android module-parameter action referenced an invalid parameter"
+                        );
+                        continue;
+                    };
+                    *param = value as f32;
+                    module.init_follows(param_index);
+                    self.audio.send(AudioCommand::SetParam {
+                        channel: channel_index,
+                        instance_id,
+                        index: param_index,
+                        value: value as f32,
+                    });
+                    self.song_edited(SongEdit::ChannelParam, self.audio.tick());
+                }
+                "loadBuiltinPreset" => {
+                    let (Some(channel_id), Some(instance_id), Some(preset_name)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("instanceId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed.get("presetName").and_then(serde_json::Value::as_str),
+                    ) else {
+                        eprintln!("Android built-in preset action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android built-in preset action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(module) = self.song.channels[channel_index].rack.get_mut(instance_id)
+                    else {
+                        eprintln!("Android built-in preset action referenced a missing module");
+                        continue;
+                    };
+                    if preset_name == "Default" {
+                        module.load_default();
+                    } else {
+                        let Some(preset) = crate::content::preset(module.type_id, preset_name)
+                        else {
+                            eprintln!(
+                                "Android built-in preset action referenced an unknown preset"
+                            );
+                            continue;
+                        };
+                        module.load_preset(preset);
+                    }
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "addModule" => {
+                    let (Some(channel_id), Some(type_id)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("typeId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u16::try_from(id).ok()),
+                    ) else {
+                        eprintln!("Android add-module action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android add-module action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(spec) = crate::params::module_spec(type_id)
+                        .filter(|spec| !spec.legacy && !crate::song::plugin::is_plugin(spec.id))
+                    else {
+                        eprintln!("Android add-module action referenced an unsupported module");
+                        continue;
+                    };
+                    let channel = &mut self.song.channels[channel_index];
+                    let takes = crate::ui::rack::takes(channel);
+                    let fits = match takes {
+                        crate::ui::modules_browser::Takes::Effects => {
+                            spec.role == crate::params::Role::Effect
+                        }
+                        crate::ui::modules_browser::Takes::NoteEffects => matches!(
+                            spec.role,
+                            crate::params::Role::Effect | crate::params::Role::NoteEffect
+                        ),
+                        crate::ui::modules_browser::Takes::Instruments => true,
+                    };
+                    if !fits {
+                        eprintln!(
+                            "Android add-module action selected a module this channel cannot use"
+                        );
+                        continue;
+                    }
+                    crate::ui::modules_browser::add_module(
+                        &mut channel.rack,
+                        type_id,
+                        crate::ui::modules_browser::InsertAt::End,
+                    );
+                    self.files.song_changed();
+                    self.song_edited(SongEdit::Untracked, self.audio.tick());
+                }
+                "save" => self.files.save(&self.song),
+                "saveAs" => self.files.save_as(&self.song),
+                "open" => {
+                    let _ = self.files.replace(Replace::Pick);
+                }
+                "newSong" => {
+                    if let Some(song) = self.files.replace(Replace::New) {
+                        self.song = song;
+                        self.song_replaced(ctx);
+                    }
+                }
+                "addClip" => {
+                    let (Some(channel_id), Some(lane_index), Some(start_tick)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("startTick")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|tick| u32::try_from(tick).ok()),
+                    ) else {
+                        eprintln!("Android add-clip action had invalid track coordinates");
+                        continue;
+                    };
+                    let Some(channel_index) =
+                        self.song.channels.iter().position(|c| c.id == channel_id)
+                    else {
+                        eprintln!("Android add-clip action referenced a missing channel");
+                        continue;
+                    };
+                    let loop_beats = f64::from(self.song.time_sig.bar_beats());
+                    let Some(lane) = self.song.channels[channel_index].lanes.get_mut(lane_index)
+                    else {
+                        eprintln!("Android add-clip action referenced a missing lane");
+                        continue;
+                    };
+                    if !matches!(
+                        lane.kind,
+                        LaneKind::Notes | LaneKind::Drums | LaneKind::Audio
+                    ) {
+                        eprintln!("Android add-clip action referenced an unsupported lane");
+                        continue;
+                    }
+                    lane.add_clip(start_tick, loop_beats);
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                _ => eprintln!("Android track action type was not recognized: {kind}"),
+            }
+        }
+    }
+
+    #[cfg(target_os = "android")]
+    fn publish_material_track_snapshot(&mut self) {
+        if self.now - self.material_snapshot_at < 0.1 {
+            return;
+        }
+        // Snapshot polling is 10 Hz in Compose; keep playback frames from serializing the whole song at display rate.
+        self.material_snapshot_at = self.now;
+        let tracks = self
+            .song
+            .channels
+            .iter()
+            .flat_map(|channel| {
+                channel
+                    .lanes
+                    .iter()
+                    .enumerate()
+                    .map(move |(lane_index, lane)| {
+                        let kind = match lane.kind {
+                            LaneKind::Notes => "notes",
+                            LaneKind::Drums => "drums",
+                            LaneKind::Audio => "audio",
+                            LaneKind::Automation => "automation",
+                        };
+                        let clips = lane.clips.iter().map(|clip| {
+                            let notes = clip.events.iter().filter_map(|event| match *event {
+                                Event::Note {
+                                    pos,
+                                    len_beats,
+                                    key,
+                                    ..
+                                } => Some(serde_json::json!({
+                                    "pos": pos,
+                                    "lengthTicks": len_beats * f64::from(PPQ),
+                                    "key": key,
+                                })),
+                                Event::Drum { .. } => None,
+                                Event::Automation { .. } | Event::Envelope { .. } => None,
+                            });
+                            let drum_hits = clip.events.iter().filter_map(|event| match *event {
+                                Event::Drum {
+                                    pos,
+                                    pad,
+                                    ..
+                                } => Some(serde_json::json!({"pos": pos, "pad": pad})),
+                                _ => None,
+                            });
+                            let automation_points =
+                                clip.events.iter().filter_map(|event| match *event {
+                                    Event::Automation {
+                                        pos,
+                                        value,
+                                        control: true,
+                                    } => {
+                                        let shape = crate::song::points::shape_at(clip, pos);
+                                        Some(serde_json::json!({
+                                            "pos": pos,
+                                            "value": value,
+                                            "shape": (match shape.kind {
+                                                honeydew_audio::automation::ShapeKind::Linear => "linear",
+                                                honeydew_audio::automation::ShapeKind::Square => "square",
+                                                honeydew_audio::automation::ShapeKind::Smooth => "smooth",
+                                                honeydew_audio::automation::ShapeKind::Stairs => "stairs",
+                                            }),
+                                            "tension": shape.tension,
+                                        }))
+                                    }
+                                    _ => None,
+                                });
+                            let visible_ticks = clip.visible_ticks();
+                            serde_json::json!({
+                                "id": clip.id,
+                                "startTick": clip.start_tick,
+                                "loopTicks": clip.loop_ticks().unwrap_or(0.0),
+                                "visibleTicks": if visible_ticks.is_finite() && visible_ticks > 0.0 {
+                                    visible_ticks.min(f64::from(u32::MAX)) as u32
+                                } else {
+                                    0
+                                },
+                                "sampleName": clip.file.sample.as_deref().map_or("", |sample| {
+                                    sample.name.as_str()
+                                }),
+                                "sourceLengthBeats": clip.file.source_len_beats,
+                                "visibleLengthBeats": clip.visible_len_beats,
+                                "reverse": clip
+                                    .file
+                                    .sample
+                                    .as_deref()
+                                    .is_some_and(|sample| sample.file.reverse),
+                                "notes": notes.collect::<Vec<_>>(),
+                                "drumHits": drum_hits.collect::<Vec<_>>(),
+                                "automationPoints": automation_points.collect::<Vec<_>>(),
+                            })
+                        });
+                        serde_json::json!({
+                            "channelId": channel.id,
+                            "lane": lane_index,
+                            "name": channel.name,
+                            "label": lane.label,
+                            "kind": kind,
+                            "clips": clips.collect::<Vec<_>>(),
+                        })
+                    })
+            })
+            .collect::<Vec<_>>();
+        let json = serde_json::json!({
+            "title": self.song.title,
+            "tempo": self.song.tempo_bpm,
+            "beatsPerBar": self.song.time_sig.bar_beats(),
+            "tick": self.audio.tick(),
+            "playing": self.main_screen.playing,
+            "legacyUi": crate::android::legacy_ui_requested() || !self.nav.overlays.is_empty(),
+            "modified": self.files.modified(),
+            "channels": self.song.channels.iter().map(|channel| serde_json::json!({
+                "id": channel.id,
+                "name": channel.name,
+                "kind": channel.kind.label(),
+                "level": channel.params.level(),
+                "pan": channel.params.pan(),
+                "muted": channel.params.0[2] >= 0.5,
+                "solo": channel.params.0[3] >= 0.5,
+                "modules": channel.rack.modules.iter().map(|module| {
+                    let params = module.params.iter().enumerate().filter_map(|(index, value)| {
+                        let spec = module.param_spec(index)?;
+                        Some(serde_json::json!({
+                            "index": index,
+                            "name": spec.name,
+                            "value": value,
+                            "display": spec.kind.text_in(*value, crate::params::TextCx {
+                                params: &module.params,
+                                tempo_bpm: self.song.tempo_bpm,
+                                sample_rate: self.audio.sample_rate().unwrap_or_default() as f32,
+                            }),
+                            "toggle": matches!(spec.kind, crate::params::ParamKind::Toggle),
+                        }))
+                    }).collect::<Vec<_>>();
+                    let common = crate::params::COMMON_PARAMS.iter().enumerate().map(|(index, spec)| {
+                        let value = module.common.0[index];
+                        serde_json::json!({
+                            "index": -1 - index as i32,
+                            "name": spec.name,
+                            "value": value,
+                            "display": spec.kind.text_in(value, crate::params::TextCx::default()),
+                            "toggle": false,
+                        })
+                    }).collect::<Vec<_>>();
+                    serde_json::json!({
+                        "instanceId": module.instance_id,
+                        "title": module.title(),
+                        "presets": std::iter::once("Default")
+                            .chain(crate::content::preset_names(module.type_id))
+                            .collect::<Vec<_>>(),
+                        "parameters": params.into_iter().chain(common).collect::<Vec<_>>(),
+                    })
+                }).collect::<Vec<_>>(),
+                "availableModules": ({
+                    let takes = crate::ui::rack::takes(channel);
+                    crate::params::modules()
+                        .chain(crate::params::instruments())
+                        .chain(crate::params::LEMON_MODULES.iter())
+                        .chain([
+                            &crate::params::DYNAMIC_EQ,
+                            &crate::params::MODULATOR,
+                            &crate::params::DE_ESSER,
+                            &crate::params::DENOISE,
+                            &crate::params::HALF_TIME,
+                        ])
+                        .filter(|spec| {
+                            !spec.legacy
+                                && !crate::song::plugin::is_plugin(spec.id)
+                                && match takes {
+                                    crate::ui::modules_browser::Takes::Effects => {
+                                        spec.role == crate::params::Role::Effect
+                                    }
+                                    crate::ui::modules_browser::Takes::NoteEffects => matches!(
+                                        spec.role,
+                                        crate::params::Role::Effect
+                                            | crate::params::Role::NoteEffect
+                                    ),
+                                    crate::ui::modules_browser::Takes::Instruments => true,
+                                }
+                        })
+                        .map(|spec| {
+                            serde_json::json!({
+                                "typeId": spec.id,
+                                "title": spec.display_name,
+                            })
+                        })
+                        .collect::<Vec<_>>()
+                }),
+            })).collect::<Vec<_>>(),
+            "settings": {
+                "multiCore": self.settings.multi_core,
+                "playTruncatedNotes": self.settings.play_truncated_notes,
+                "countIn": self.settings.count_in,
+                "recMetronome": self.settings.rec_metronome,
+                "ghostNotes": self.settings.ghost_notes,
+                "continuousScroll": self.settings.continuous_scroll,
+                "showHiddenTracks": self.settings.show_hidden_tracks,
+            },
+            "tracks": tracks,
+        });
+        match serde_json::to_string(&json) {
+            Ok(snapshot) => crate::android::publish_track_snapshot(snapshot),
+            Err(error) => eprintln!("Android track snapshot could not be serialized: {error}"),
+        }
+    }
+
     #[cfg(debug_assertions)]
     fn icon_sheet(&mut self, ctx: &egui::Context, metrics: &Metrics) {
         if ctx.input(|i| i.key_pressed(egui::Key::F2)) {
@@ -2063,11 +3089,15 @@ impl eframe::App for HoneydewApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "android")]
         crate::android_text::begin_frame(ctx);
+        #[cfg(target_os = "android")]
+        self.material_track_actions(ctx);
         let sound_mode = self.settings.sound_mode;
         let low_latency = self.settings.low_latency;
         self.frame(ctx, |song, samples| {
             open_device_with_mode(song, samples, buffer_mode(sound_mode, low_latency))
         });
+        #[cfg(target_os = "android")]
+        self.publish_material_track_snapshot();
         #[cfg(target_os = "android")]
         crate::android_text::end_frame(ctx);
         #[cfg(target_os = "ios")]
@@ -2197,7 +3227,12 @@ impl HoneydewApp {
         let failed = snapshot.as_ref().is_some_and(|s| s.stream_failed);
         let retries = failed && !cfg!(target_arch = "wasm32");
         let rerouted = retries && self.now >= self.reopen_at;
-        if !self.audio.running() && (rerouted || ctx.input(|i| audio_gesture(i, START_ON_RELEASE)))
+        #[cfg(target_os = "android")]
+        let material_gesture = crate::android::take_material_audio_gesture();
+        #[cfg(not(target_os = "android"))]
+        let material_gesture = false;
+        if !self.audio.running()
+            && (rerouted || material_gesture || ctx.input(|i| audio_gesture(i, START_ON_RELEASE)))
         {
             self.audio
                 .set_low_latency_preference(self.settings.low_latency);
@@ -2216,6 +3251,12 @@ impl HoneydewApp {
             if failed && !self.audio.running() {
                 self.reopen_at = self.now + REOPEN_RETRY_S;
             }
+        }
+        #[cfg(target_os = "android")]
+        if self.audio.running()
+            && let Some(tick) = self.material_seek.take()
+        {
+            self.audio.send(AudioCommand::Seek(tick));
         }
         if retries && !self.audio.running() {
             ctx.request_repaint_after_secs((self.reopen_at - self.now).max(0.0) as f32);

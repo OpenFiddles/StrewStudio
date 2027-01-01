@@ -56,6 +56,14 @@ fn banks() -> impl Iterator<Item = (u16, &'static [Preset])> {
         .chain(once((39, three_osc::BANK)))
 }
 
+/// The code-made preset names for a module type.
+pub fn names(type_id: u16) -> impl Iterator<Item = &'static str> {
+    banks()
+        .find(|(id, _)| *id == type_id)
+        .into_iter()
+        .flat_map(|(_, presets)| presets.iter().map(|preset| preset.name))
+}
+
 /// The param `name` names in `spec`, as [`ModuleInstance::param`] indexes it: `#n` (digits only), or the one param or
 /// common param (negative) of that name. `None` for Enable (param 0, which stays on), an empty name, no param or
 /// several.

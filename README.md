@@ -176,7 +176,7 @@ cargo run --release
 The sound library lives in `sounds/`, split into 90 MB parts to stay under GitHub's file size limit. To rebuild it from the raw sources in `../content-sources` (or `$HONEYDEW_SOURCES`):
 
 ```sh
-tools/release-content.sh 0.5.6
+tools/release-content.sh 0.5.7
 ```
 
 Commit the updated `sounds/honeydew-sounds.zip.*` parts and `sounds/release.txt` (the library's version: the app updates an installed library that is older) with your changes. Add `--web` to also build the web ZIP. Tagged releases include the sounds automatically, and the first release with a new library version also publishes it as its own release, `sounds-<version>`, which the apps download from. Give every changed library a new version.
@@ -209,7 +209,7 @@ tools/web-dist.sh --zip    # also write target/honeydew-web-<version>.zip
 
 ### Android
 
-The Android version plays, saves and exports songs into its Honeydew folder, which also shows in the Files app, so you can copy songs, renders and samples in and out there. SONGS → Import opens a song, archive, MIDI or FLP file from anywhere the system picker reaches, like Downloads or an SD card, and Import folder copies a whole sound folder in. Recording asks for the microphone the first time. A wired or USB headset's mic is used while it's plugged in, and Settings → Audio input picks another one, like a USB audio interface. You hear yourself (input monitoring) only in headphones, never through the phone's speaker. A call or leaving the app stops a recording and keeps what was recorded. MIDI devices aren't supported yet, and uninstalling the app deletes the Honeydew folder with your songs.
+The Android package is `org.openfiddles.strewberry_studio` and its display name is Strewberry Studio. The Android app's new package identifier is treated as a separate app from older `dev.daijro.honeydew` installs; Android does not upgrade that install or transfer its private app data automatically. The playlist, transport, mixer, rack parameter controls and built-in module picker, project controls, common settings, and note, drum, automation, and audio-clip editors use native Jetpack Compose Material 3 interfaces backed by the same Rust song and audio engine. Native editors support note creation/deletion, drum-hit toggling, automation point and curve-shape/tension editing, audio clip length/reverse controls, and loading bundled module presets; **More** still opens the existing Rust screens for user/imported preset browsing and loading, custom plugin editors, waveform and region tools, sample pickers, and extended project/settings dialogs. The Android version plays, saves and exports songs into its Strewberry Studio folder, which also shows in the Files app, so you can copy songs, renders and samples in and out there. SONGS → Import opens a song, archive, MIDI or FLP file from anywhere the system picker reaches, like Downloads or an SD card, and Import folder copies a whole sound folder in. Recording asks for the microphone the first time. A wired or USB headset's mic is used while it's plugged in, and Settings → Audio input picks another one, like a USB audio interface. You hear yourself (input monitoring) only in headphones, never through the phone's speaker. A call or leaving the app stops a recording and keeps what was recorded. MIDI devices aren't supported yet, and uninstalling the app deletes the Strewberry Studio folder with your songs.
 
 You need Java 21, Android SDK platform 36, Build Tools 36.0.0, NDK 28.0.13004108, Python 3 and `unzip`. Set `ANDROID_HOME` to your SDK, then:
 
@@ -219,9 +219,9 @@ cargo install cargo-ndk --version 4.1.2 --locked
 tools/android-dist.sh
 ```
 
-This writes `target/honeydew-android-<version>-arm-debug.apk`, one APK for 64-bit and 32-bit ARM. Add `--base` for the APK without sounds (`-arm-base-debug.apk`), which downloads them. The debug app is called Honeydew Debug and installs alongside the release app. Its signing key is kept in `android/debug.keystore`; keep that file so debug builds can update each other.
+This writes `target/honeydew-android-<version>-arm-debug.apk`, one APK for 64-bit and 32-bit ARM. Add `--base` for the APK without sounds (`-arm-base-debug.apk`), which downloads them. The debug app is called Strewberry Studio Debug and installs alongside the release app. Its signing key is kept in `android/debug.keystore`; keep that file so debug builds can update each other.
 
-GitHub Actions also builds and verifies this debug APK on every push and pull request. Download it from the run's `android-apk-<commit>` artifact.
+The Android workflow builds and verifies this debug APK on every push and pull request. Download it from the run's `android-apk-<commit>` artifact. On `main`, pushes and manual runs build the signed release APK instead when all four signing secrets are configured.
 
 **Release signing:** use the same key for every release, or Android won't install updates over the old version. Back up the keystore and passwords outside the repository.
 
