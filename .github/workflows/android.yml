@@ -5,6 +5,12 @@ on:
     branches: ["**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: Build --base APK without bundled sound packs (sounds download at runtime)
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -92,6 +98,7 @@ jobs:
       - name: Build signed release APK
         if: steps.signing.outputs.enabled == 'true'
         env:
+          BUILD_BASE_APK: ${{ inputs.base }}
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/honeydew-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -102,25 +109,27 @@ jobs:
           chmod +x android/gradlew tools/android-dist.sh
           shopt -s nullglob
           packs=(sounds/honeydew-sounds.zip.[0-9][0-9][0-9])
-          if [ "${#packs[@]}" -gt 0 ]; then
-            sh tools/android-dist.sh --release
-          else
-            echo "::notice::No bundled sound packs found in sounds/; building --base APK (sounds download at runtime)."
+          if [ "$BUILD_BASE_APK" = "true" ] || [ "${#packs[@]}" -eq 0 ]; then
+            echo "::notice::Building --base APK (sounds download at runtime)."
             sh tools/android-dist.sh --release --base
+          else
+            sh tools/android-dist.sh --release
           fi
       - name: Build and verify debug APK
         if: steps.signing.outputs.enabled != 'true'
+        env:
+          BUILD_BASE_APK: ${{ inputs.base }}
         shell: bash
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           chmod +x android/gradlew tools/android-dist.sh
           shopt -s nullglob
           packs=(sounds/honeydew-sounds.zip.[0-9][0-9][0-9])
-          if [ "${#packs[@]}" -gt 0 ]; then
-            sh tools/android-dist.sh
-          else
-            echo "::notice::No bundled sound packs found in sounds/; building --base debug APK (sounds download at runtime)."
+          if [ "$BUILD_BASE_APK" = "true" ] || [ "${#packs[@]}" -eq 0 ]; then
+            echo "::notice::Building --base debug APK (sounds download at runtime)."
             sh tools/android-dist.sh --base
+          else
+            sh tools/android-dist.sh
           fi
       - name: Remove signing key
         if: always()
@@ -129,13 +138,13 @@ jobs:
         if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: android-release-apk-${{ github.sha }}
+          name: android-release-apk-${{ github.sha }}${{ inputs.base && '-base' || '' }}
           path: target/honeydew-android-*-arm*.apk
           if-no-files-found: error
       - name: Upload debug APK
         if: steps.signing.outputs.enabled != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk-${{ github.sha }}
+          name: android-apk-${{ github.sha }}${{ inputs.base && '-base' || '' }}
           path: target/honeydew-android-*-arm*-debug.apk
           if-no-files-found: error
