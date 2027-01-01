@@ -1,3 +1,5 @@
+Strewberry Studio 0.5.7 updates the Android app identity to `org.openfiddles.strewberry_studio`, uses the Strewberry Studio name, and adds a strawberry icon. This is a new Android package, not an in-place upgrade from `dev.daijro.honeydew`; Android keeps the older app and its private data separately.
+
 Honeydew 0.5.6 brings back 0.5.3's steadier Android audio as the new Stable sound mode, makes exports faster, adds fade handles on playlist clips, key detection and better time-stretching, and many fixes from the issue tracker.
 
 - Android sound. A new Sound mode setting with Stable, the default, and Low latency. Stable uses Android's normal audio mode as 0.5.3 did, for lower CPU use and fewer crackles, and screen recorders can capture Honeydew again (#205, #209, #183, #184, #193, #200, #145).

@@ -41,6 +41,9 @@ pub mod zip;
 pub mod update;
 
 /// Display name, used for the window title, and the name of the app's data and settings folders.
+#[cfg(target_os = "android")]
+pub const APP_NAME: &str = "Strewberry Studio";
+#[cfg(not(target_os = "android"))]
 pub const APP_NAME: &str = "Honeydew";
 
 /// The app's former name: its data and settings folders, and its web storage keys, were named after it.

@@ -262,6 +262,11 @@ pub struct AudioLink {
 }
 
 impl AudioLink {
+    /// The last transport position reported by the output; zero before its first snapshot.
+    pub fn tick(&self) -> u64 {
+        self.tick
+    }
+
     /// Prepare workers on this (UI) thread, then switch the running renderer at
     /// the next callback. No engine or audio stream restart is needed.
     pub fn set_multi_core(&mut self, on: bool) {
