@@ -777,12 +777,55 @@ private fun AutomationEditorScreen(
                 var value by remember(clip.id, selectedPoint, point.value) {
                     mutableFloatStateOf(point.value)
                 }
+                var shape by remember(clip.id, selectedPoint, point.shape) {
+                    mutableStateOf(point.shape)
+                }
+                var tension by remember(clip.id, selectedPoint, point.tension) {
+                    mutableIntStateOf(point.tension)
+                }
+                var shapeMenu by remember(clip.id, selectedPoint) { mutableStateOf(false) }
                 Text("Value · ${(value * 100).toInt()}%")
                 Slider(
                     value = value,
                     onValueChange = { value = it },
                     onValueChangeFinished = {
-                        sendAutomationUpdate(activity, track, clip, selectedPoint, value, onError)
+                        sendAutomationUpdate(
+                            activity, track, clip, selectedPoint, value, shape, tension, onError,
+                        )
+                    },
+                )
+                Box {
+                    TextButton(onClick = { shapeMenu = true }) {
+                        Text("Curve · ${shape.replaceFirstChar { it.uppercase() }}")
+                    }
+                    DropdownMenu(
+                        expanded = shapeMenu,
+                        onDismissRequest = { shapeMenu = false },
+                    ) {
+                        listOf("linear", "square", "smooth", "stairs").forEach { next ->
+                            DropdownMenuItem(
+                                text = { Text(next.replaceFirstChar { it.uppercase() }) },
+                                onClick = {
+                                    shapeMenu = false
+                                    shape = next
+                                    sendAutomationUpdate(
+                                        activity, track, clip, selectedPoint, value, next, tension, onError,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                Text("Tension · $tension%")
+                Slider(
+                    value = tension.toFloat(),
+                    valueRange = 0f..100f,
+                    steps = 99,
+                    onValueChange = { tension = it.roundToInt() },
+                    onValueChangeFinished = {
+                        sendAutomationUpdate(
+                            activity, track, clip, selectedPoint, value, shape, tension, onError,
+                        )
                     },
                 )
                 OutlinedButton(onClick = {
@@ -809,6 +852,8 @@ private fun sendAutomationUpdate(
     clip: TrackSnapshot.Clip,
     pointIndex: Int,
     value: Float,
+    shape: String,
+    tension: Int,
     onError: (String?) -> Unit,
 ) {
     send(
@@ -819,7 +864,9 @@ private fun sendAutomationUpdate(
             .put("lane", track.lane)
             .put("clipId", clip.id)
             .put("pointIndex", pointIndex)
-            .put("value", value),
+            .put("value", value)
+            .put("shape", shape)
+            .put("tension", tension),
         onError,
     )
 }

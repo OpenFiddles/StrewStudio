@@ -2498,6 +2498,39 @@ impl HoneydewApp {
                     }
                     if let Some(value) = update {
                         points[point_index].value = crate::song::points::raw(value);
+                        let shape_kind = match parsed.get("shape") {
+                            None => Some(points[point_index].shape.kind),
+                            Some(shape) => match shape.as_str() {
+                                Some("linear") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Linear)
+                                }
+                                Some("square") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Square)
+                                }
+                                Some("smooth") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Smooth)
+                                }
+                                Some("stairs") => {
+                                    Some(honeydew_audio::automation::ShapeKind::Stairs)
+                                }
+                                _ => None,
+                            },
+                        };
+                        let tension = match parsed.get("tension") {
+                            None => Some(points[point_index].shape.tension),
+                            Some(tension) => tension
+                                .as_u64()
+                                .and_then(|value| u8::try_from(value).ok())
+                                .filter(|value| *value <= 100),
+                        };
+                        let (Some(shape_kind), Some(tension)) = (shape_kind, tension) else {
+                            eprintln!("Android automation-point action had invalid curve settings");
+                            continue;
+                        };
+                        points[point_index].shape = crate::song::points::Shape {
+                            kind: shape_kind,
+                            tension,
+                        };
                         crate::song::points::set_points(clip, key, points);
                     } else {
                         points.remove(point_index);
