@@ -2798,10 +2798,20 @@ impl HoneydewApp {
                                         pos,
                                         value,
                                         control: true,
-                                    } => Some(serde_json::json!({
-                                        "pos": pos,
-                                        "value": value,
-                                    })),
+                                    } => {
+                                        let shape = crate::song::points::shape_at(clip, pos);
+                                        Some(serde_json::json!({
+                                            "pos": pos,
+                                            "value": value,
+                                            "shape": (match shape.kind {
+                                                honeydew_audio::automation::ShapeKind::Linear => "linear",
+                                                honeydew_audio::automation::ShapeKind::Square => "square",
+                                                honeydew_audio::automation::ShapeKind::Smooth => "smooth",
+                                                honeydew_audio::automation::ShapeKind::Stairs => "stairs",
+                                            }),
+                                            "tension": shape.tension,
+                                        }))
+                                    }
                                     _ => None,
                                 });
                             let visible_ticks = clip.visible_ticks();
@@ -2887,7 +2897,7 @@ impl HoneydewApp {
                         "parameters": params.into_iter().chain(common).collect::<Vec<_>>(),
                     })
                 }).collect::<Vec<_>>(),
-                "availableModules": {
+                "availableModules": ({
                     let takes = crate::ui::rack::takes(channel);
                     crate::params::modules()
                         .chain(crate::params::instruments())
@@ -2921,7 +2931,7 @@ impl HoneydewApp {
                             })
                         })
                         .collect::<Vec<_>>()
-                },
+                }),
             })).collect::<Vec<_>>(),
             "settings": {
                 "multiCore": self.settings.multi_core,

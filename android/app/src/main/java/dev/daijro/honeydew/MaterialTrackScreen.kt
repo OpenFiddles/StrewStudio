@@ -71,6 +71,8 @@ import android.widget.FrameLayout
 import org.json.JSONException
 import org.json.JSONObject
 import kotlinx.coroutines.delay
+import kotlin.math.pow
+import kotlin.math.roundToInt
 
 private const val TICKS_PER_BEAT = 128.0
 private const val TICKS_PER_QUARTER = 32
@@ -735,18 +737,28 @@ private fun AutomationEditorScreen(
                 for (index in 1 until points.size) {
                     val previous = points[index - 1]
                     val current = points[index]
-                    drawLine(
-                        line,
-                        Offset(
-                            (previous.pos / clip.loopTicks * size.width).toFloat(),
-                            ((1.0 - previous.value) * size.height).toFloat(),
-                        ),
-                        Offset(
-                            (current.pos / clip.loopTicks * size.width).toFloat(),
-                            ((1.0 - current.value) * size.height).toFloat(),
-                        ),
-                        2.dp.toPx(),
+                    var last = Offset(
+                        (previous.pos / clip.loopTicks * size.width).toFloat(),
+                        ((1.0 - previous.value) * size.height).toFloat(),
                     )
+                    for (step in 1..32) {
+                        val fraction = step / 32f
+                        val value = automationCurveValue(
+                            previous.value,
+                            current.value,
+                            previous.shape,
+                            previous.tension,
+                            fraction,
+                        )
+                        val tick = previous.pos.toDouble() +
+                            (current.pos - previous.pos).toDouble() * fraction
+                        val next = Offset(
+                            (tick / clip.loopTicks * size.width).toFloat(),
+                            ((1.0 - value) * size.height).toFloat(),
+                        )
+                        drawLine(line, last, next, 2.dp.toPx())
+                        last = next
+                    }
                 }
                 points.forEachIndexed { index, point ->
                     drawCircle(
@@ -810,6 +822,35 @@ private fun sendAutomationUpdate(
             .put("value", value),
         onError,
     )
+}
+
+private fun automationCurveValue(
+    start: Float,
+    end: Float,
+    shape: String,
+    tension: Int,
+    fraction: Float,
+): Float {
+    val x = fraction.toDouble()
+    val t = tension.coerceIn(0, 100) / 100.0
+    val exponent = 8.0.pow(2.0 * t - 1.0)
+    val amount = when (shape) {
+        "square" -> if (x >= t) 1.0 else 0.0
+        "smooth" -> {
+            val smooth = { at: Double ->
+                val mapped = (0.5 + exponent * (at - 0.5)).coerceIn(0.0, 1.0)
+                mapped * mapped * (3.0 - 2.0 * mapped)
+            }
+            (smooth(x) - smooth(0.0)) / (smooth(1.0) - smooth(0.0))
+        }
+        "stairs" -> {
+            val steps = 16.0.pow(t).roundToInt().coerceAtLeast(2)
+            kotlin.math.floor(x * steps) / steps
+        }
+        else -> if (tension == 50) x else x.pow(exponent)
+    }
+    val first = start.toDouble()
+    return (first + (end.toDouble() - first) * amount).toFloat()
 }
 
 @Composable
@@ -1316,7 +1357,7 @@ private data class TrackSnapshot(
 
     data class Note(val pos: Long, val lengthTicks: Double, val key: Int)
     data class DrumHit(val pos: Long, val pad: Int)
-    data class AutomationPoint(val pos: Long, val value: Float)
+    data class AutomationPoint(val pos: Long, val value: Float, val shape: String, val tension: Int)
     data class ClipRef(val channelId: Int, val lane: Int, val clipId: Int)
 
     data class Channel(
@@ -1369,7 +1410,12 @@ private data class TrackSnapshot(
                     val pointsJson = clip.getJSONArray("automationPoints")
                     val points = List(pointsJson.length()) { k ->
                         val point = pointsJson.getJSONObject(k)
-                        AutomationPoint(point.getLong("pos"), point.getDouble("value").toFloat())
+                        AutomationPoint(
+                            point.getLong("pos"),
+                            point.getDouble("value").toFloat(),
+                            point.getString("shape"),
+                            point.getInt("tension"),
+                        )
                     }
                     Clip(
                         clip.getInt("id"),
