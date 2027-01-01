@@ -2,9 +2,7 @@
 //! tinted image: the one-colour silhouette of the coloured app icon (`honeydew.svg`). Each egui context loads a
 //! rasterisation once, the first time it draws the logo at that size.
 
-use egui::{
-    Color32, ColorImage, Context, Id, Rect, Shape, TextureHandle, TextureOptions, pos2,
-};
+use egui::{Color32, ColorImage, Context, Id, Rect, Shape, TextureHandle, TextureOptions, pos2};
 
 /// The silhouette's rasterisations (white on transparency) by edge in pixels, smallest first.
 const PNGS: [(usize, &[u8]); 4] = [

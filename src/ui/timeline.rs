@@ -1144,9 +1144,7 @@ mod tests {
             let mut rig = Rig::new();
             rig.frame(vec![Event::PointerMoved(beat(1.0))]);
             rig.press(beat(1.0), true);
-            rig.frame(vec![Event::PointerMoved(
-                beat(1.0) + egui::vec2(0.0, 17.0),
-            )]);
+            rig.frame(vec![Event::PointerMoved(beat(1.0) + egui::vec2(0.0, 17.0))]);
             rig.frame_after(0.31, vec![Event::PointerMoved(beat(3.0))]);
             rig.press(beat(3.0), false);
             assert_eq!((rig.range, rig.taps()), (None, vec![]));

@@ -71,9 +71,7 @@ pub fn snap_touch(ui: &mut Ui, id: Id, cell: Rect, cx: &UiCtx) -> Option<SnapTou
 
 #[cfg(test)]
 mod tests {
-    use egui::{
-        CentralPanel, Context, Event, Frame, PointerButton, RawInput, Shape, pos2, vec2,
-    };
+    use egui::{CentralPanel, Context, Event, Frame, PointerButton, RawInput, Shape, pos2, vec2};
 
     use super::*;
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};

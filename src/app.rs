@@ -161,9 +161,9 @@ pub struct HoneydewApp {
     u_px: f32,
     main_screen: MainScreen,
     #[cfg(target_os = "android")]
-    material_seek: Option<u64>,
+    engine_seek: Option<u64>,
     #[cfg(target_os = "android")]
-    material_snapshot_at: f64,
+    engine_snapshot_at: f64,
     /// The view shown and the overlays open.
     nav: Navigation,
     /// The views' and overlays' own state.
@@ -320,9 +320,9 @@ impl Default for HoneydewApp {
             u_px: Metrics::from_pixels_per_point(1.0, crate::metrics::DEFAULT_UI_SCALE).u_px(),
             main_screen: MainScreen::default(),
             #[cfg(target_os = "android")]
-            material_seek: None,
+            engine_seek: None,
             #[cfg(target_os = "android")]
-            material_snapshot_at: -1.0,
+            engine_snapshot_at: -1.0,
             nav: Navigation::default(),
             slots: Slots::default(),
             #[cfg(test)]
@@ -417,8 +417,20 @@ impl HoneydewApp {
         }
     }
 
+    #[cfg(not(target_os = "android"))]
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        setup_context(&cc.egui_ctx);
+        Self::new_with_context(&cc.egui_ctx)
+    }
+
+    /// The headless Android engine: no eframe, no egui view. Gemini's Compose UI is the
+    /// only UI; it talks to this engine through the snapshot/action API in `android.rs`.
+    #[cfg(target_os = "android")]
+    pub fn new_headless(ctx: &egui::Context) -> Self {
+        Self::new_with_context(ctx)
+    }
+
+    fn new_with_context(ctx: &egui::Context) -> Self {
+        setup_context(ctx);
         let storage = settings::storage();
         let fresh =
             (storage.as_deref()).is_none_or(|s| s.get_string(settings::STORAGE_KEY).is_none());
@@ -430,15 +442,15 @@ impl HoneydewApp {
         let (user, added) = (app.files.user_dir(), &app.settings.library_folders);
         crate::ui::main_menu::library::set_library_folders(user, added);
         #[cfg(target_os = "android")]
-        crate::android::set_track_context(cc.egui_ctx.clone());
+        crate::android::set_engine_context(ctx.clone());
         #[cfg(target_os = "android")]
         crate::android::request_orientation(app.settings.android_orientation());
-        app.midi.link = crate::midi::device::MidiLink::platform(cc.egui_ctx.clone());
-        app.start_plugins(&cc.egui_ctx);
+        app.midi.link = crate::midi::device::MidiLink::platform(ctx.clone());
+        app.start_plugins(ctx);
         #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
         {
             app.control = control::Bridge::start(
-                cc.egui_ctx.clone(),
+                ctx.clone(),
                 app.settings.mcp_enabled,
                 app.settings.mcp_port,
             );
@@ -495,7 +507,7 @@ impl HoneydewApp {
         if !views::whats_new::due(&self.settings.whats_new_seen) {
             return;
         }
-        if !fresh && cfg!(mobile) {
+        if !fresh && cfg!(target_os = "ios") {
             self.nav.overlays.push(Overlay::WhatsNew);
         }
         self.settings.whats_new_seen = views::whats_new::NOTES_VERSION.into();
@@ -1247,6 +1259,10 @@ impl HoneydewApp {
             return;
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+        // Android: the flash text rides the snapshot to the Compose UI instead.
+        #[cfg(target_os = "android")]
+        return;
+        #[cfg(not(target_os = "android"))]
         let colors = &self.theme.colors;
         let (fill, ink) = (colors.text.to_color32(), colors.background.to_color32());
         let painter = ctx.layer_painter(egui::LayerId::new(
@@ -2016,8 +2032,8 @@ impl HoneydewApp {
     }
 
     #[cfg(target_os = "android")]
-    fn material_track_actions(&mut self, ctx: &egui::Context) {
-        for action in crate::android::take_track_actions() {
+    fn engine_actions(&mut self, ctx: &egui::Context) {
+        for action in crate::android::take_engine_actions() {
             let parsed = match serde_json::from_str::<serde_json::Value>(&action) {
                 Ok(parsed) => parsed,
                 Err(error) => {
@@ -2030,10 +2046,35 @@ impl HoneydewApp {
                 continue;
             };
             match kind {
-                "showLegacy" => {
-                    crate::android::show_legacy_ui();
+                "answerMessage" => {
+                    // The Compose dialog answering the engine's question (exit, unsaved
+                    // changes, save errors): the topmost Message overlay's tag takes it.
+                    let tag = self.nav.overlays.iter().rev().find_map(|o| match o {
+                        Overlay::Message { tag, .. } => Some(*tag),
+                        _ => None,
+                    });
+                    if let Some(tag) = tag {
+                        match parsed.get("choice").and_then(serde_json::Value::as_str) {
+                            Some("extra") => self.navigate(Nav::Extra(tag)),
+                            Some("no") => self.navigate(Nav::Answer(tag, false)),
+                            _ => self.navigate(Nav::Answer(tag, true)),
+                        }
+                    }
                 }
-                "showMaterial" => crate::android::show_material_ui(),
+                "confirmSave" => {
+                    if let Some(name) = parsed.get("name").and_then(serde_json::Value::as_str)
+                        && self.files.dialog_save(&self.song, name)
+                    {
+                        self.nav
+                            .overlays
+                            .retain(|o| !matches!(o, Overlay::SaveDialog { .. }));
+                    }
+                }
+                "cancelSave" => {
+                    self.nav
+                        .overlays
+                        .retain(|o| !matches!(o, Overlay::SaveDialog { .. }));
+                }
                 "togglePlay" => {
                     self.main_screen.playing = !self.main_screen.playing;
                     self.audio.send(if self.main_screen.playing {
@@ -2042,7 +2083,7 @@ impl HoneydewApp {
                         AudioCommand::Stop
                     });
                     if self.main_screen.playing {
-                        crate::android::request_material_audio_start();
+                        crate::android::request_engine_audio_start();
                     }
                 }
                 "seek" => {
@@ -2057,8 +2098,8 @@ impl HoneydewApp {
                     if self.audio.running() {
                         self.audio.send(AudioCommand::Seek(tick));
                     } else {
-                        self.material_seek = Some(tick);
-                        crate::android::request_material_audio_start();
+                        self.engine_seek = Some(tick);
+                        crate::android::request_engine_audio_start();
                     }
                 }
                 "addTrack" => {
@@ -2823,12 +2864,12 @@ impl HoneydewApp {
     }
 
     #[cfg(target_os = "android")]
-    fn publish_material_track_snapshot(&mut self) {
-        if self.now - self.material_snapshot_at < 0.1 {
+    fn publish_engine_snapshot(&mut self) {
+        if self.now - self.engine_snapshot_at < 0.1 {
             return;
         }
         // Snapshot polling is 10 Hz in Compose; keep playback frames from serializing the whole song at display rate.
-        self.material_snapshot_at = self.now;
+        self.engine_snapshot_at = self.now;
         let tracks = self
             .song
             .channels
@@ -2932,7 +2973,24 @@ impl HoneydewApp {
             "beatsPerBar": self.song.time_sig.bar_beats(),
             "tick": self.audio.tick(),
             "playing": self.main_screen.playing,
-            "legacyUi": crate::android::legacy_ui_requested() || !self.nav.overlays.is_empty(),
+            "message": self.nav.overlays.iter().rev().find_map(|o| match o {
+                Overlay::Message { lines, confirm, extra, .. } => Some(serde_json::json!({
+                    "lines": lines,
+                    "confirmYes": confirm.as_ref().map(|(yes, _)| yes),
+                    "confirmNo": confirm.as_ref().map(|(_, no)| no),
+                    "extra": extra,
+                })),
+                _ => None,
+            }),
+            "saveDialogName": self.nav.overlays.iter().rev().find_map(|o| match o {
+                Overlay::SaveDialog { name } => Some(name.clone()),
+                _ => None,
+            }),
+            "flash": self.flash.as_ref().map(|(text, _)| text.clone()),
+            "busyTitle": self.nav.overlays.iter().rev().find_map(|o| match o {
+                Overlay::Busy { title } => Some(title.clone()),
+                _ => None,
+            }),
             "modified": self.files.modified(),
             "channels": self.song.channels.iter().map(|channel| serde_json::json!({
                 "id": channel.id,
@@ -3024,7 +3082,7 @@ impl HoneydewApp {
             "tracks": tracks,
         });
         match serde_json::to_string(&json) {
-            Ok(snapshot) => crate::android::publish_track_snapshot(snapshot),
+            Ok(snapshot) => crate::android::publish_engine_snapshot_json(snapshot),
             Err(error) => eprintln!("Android track snapshot could not be serialized: {error}"),
         }
     }
@@ -3085,23 +3143,29 @@ fn setup_context(ctx: &egui::Context) {
     ctx.options_mut(|o| o.zoom_with_keyboard = false);
 }
 
-impl eframe::App for HoneydewApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+impl HoneydewApp {
+    /// One engine tick. On Android this runs headless on the engine thread (no eframe,
+    /// no egui view drawn: see the panel skip in [`Self::frame`]); elsewhere eframe's
+    /// `update` calls it.
+    pub fn tick(&mut self, ctx: &egui::Context) {
         #[cfg(target_os = "android")]
-        crate::android_text::begin_frame(ctx);
-        #[cfg(target_os = "android")]
-        self.material_track_actions(ctx);
+        self.engine_actions(ctx);
         let sound_mode = self.settings.sound_mode;
         let low_latency = self.settings.low_latency;
         self.frame(ctx, |song, samples| {
             open_device_with_mode(song, samples, buffer_mode(sound_mode, low_latency))
         });
         #[cfg(target_os = "android")]
-        self.publish_material_track_snapshot();
-        #[cfg(target_os = "android")]
-        crate::android_text::end_frame(ctx);
+        self.publish_engine_snapshot();
         #[cfg(target_os = "ios")]
         self.selftest(ctx);
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+impl eframe::App for HoneydewApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.tick(ctx);
     }
 
     /// The settings not flushed yet (a drag's, or a failed flush's) get a last try (native only: the web has no exit).
@@ -3228,11 +3292,11 @@ impl HoneydewApp {
         let retries = failed && !cfg!(target_arch = "wasm32");
         let rerouted = retries && self.now >= self.reopen_at;
         #[cfg(target_os = "android")]
-        let material_gesture = crate::android::take_material_audio_gesture();
+        let engine_gesture = crate::android::take_engine_audio_gesture();
         #[cfg(not(target_os = "android"))]
-        let material_gesture = false;
+        let engine_gesture = false;
         if !self.audio.running()
-            && (rerouted || material_gesture || ctx.input(|i| audio_gesture(i, START_ON_RELEASE)))
+            && (rerouted || engine_gesture || ctx.input(|i| audio_gesture(i, START_ON_RELEASE)))
         {
             self.audio
                 .set_low_latency_preference(self.settings.low_latency);
@@ -3254,7 +3318,7 @@ impl HoneydewApp {
         }
         #[cfg(target_os = "android")]
         if self.audio.running()
-            && let Some(tick) = self.material_seek.take()
+            && let Some(tick) = self.engine_seek.take()
         {
             self.audio.send(AudioCommand::Seek(tick));
         }
@@ -3381,252 +3445,269 @@ impl HoneydewApp {
             self.settings.keyboard_kind(),
         );
         let chords = (!piano).then(|| self.chord_input(&chord_set, key_input.enabled));
-        let (mut actions, mut navs, overlay_navs, edit) = egui::CentralPanel::default()
-            .frame(egui::Frame::NONE.fill(self.theme.colors.background.to_color32()))
-            .show(ctx, |ui| {
-                // The keyboard panel animates to its preferred height (`preferredKbdSize`).
-                let screen = ui.max_rect();
-                // The hand resize before the layout, so the panel follows the finger in this frame. The rack never
-                // covers the bar; any other overlay but the strip covers everything.
-                let over = |o: &Overlay| !matches!(o, Overlay::Rack(_) | Overlay::KeyboardSettings);
-                let covered = self.nav.overlays.iter().any(over);
-                let grabbed = self
-                    .main_screen
-                    .grab(ui, &metrics, covered, screen.height());
-                let (mut regions, strip) = panel::panel_layout(
-                    ui.ctx(),
-                    screen,
-                    grabbed,
-                    strip_n,
-                    &mut self.settings,
-                    &mut self.main_screen,
-                    &mut self.nav.overlays,
-                    &metrics,
-                );
-                // The rack slides in and out a step per frame; the view is laid out left of it.
-                let racked = (self.nav.overlays.iter()).any(|o| matches!(o, Overlay::Rack(_)));
-                let width = regions.area.width() * metrics.ppp();
-                let open = self.slots.rack.slide(racked, width, ui.ctx());
-                if open > 0.0 && open < 1.0 {
-                    ui.ctx().request_repaint();
-                }
-                regions = regions.with_rack(open, &metrics);
-                // The keyboard settings strip takes its height off the top of the keys.
-                regions = regions.with_strip(strip, &metrics);
-                let input = ScreenInput {
-                    view: self.nav.view,
-                    tracks: &tracks,
-                    selected: self.selected_channel,
-                    settings: &shown,
-                    audio: snapshot.as_ref(),
-                    bpm: shown_bpm,
-                    history: (self.history.can_undo(), self.history.can_redo()),
-                    preview: self.preview,
-                    can_preview: false,
-                    scale_name: scale_name.as_deref(),
-                    sample_row: None,
-                    pads: false,
-                    keyboard: key_input,
-                    piano,
-                    covered: views::covered(&self.nav.overlays, &regions, ui),
-                    wheels,
-                    chords,
-                };
-                // Keep the Settings MCP status in sync with the bridge that is actually running. The bridge is
-                // restarted after settings changes in `keep_settings`, so the next frame reflects bind failures too.
-                self.slots.settings_tab.set_mcp_status(mcp_status);
-                let mut app = AppCtx {
-                    cx,
-                    regions,
-                    song: &mut self.song,
-                    audio: &mut self.audio,
-                    selected: &mut self.selected_channel,
-                    snapshot: snapshot.as_ref(),
-                    playing: self.main_screen.playing,
-                    armed: self.main_screen.armed,
-                    previewing,
-                    middle_c_is_c4: shown.middle_c_is_c4,
-                    settings: &mut self.settings,
-                    ghost_notes: shown.ghost_notes,
-                    files: &mut self.files,
-                    edit: None,
-                    answer,
-                    covered: input.covered,
-                    playhead: None,
-                    seek: None,
-                    midi_devices: self.midi.link.ports(),
-                    midi_rescan: false,
-                };
-                // The view, then the transport and keyboard over it, then the overlays bottom to top: what is
-                // drawn later takes the input first.
-                let mut actions = ScreenActions {
-                    panel_sizes: grabbed,
-                    ..ScreenActions::default()
-                };
-                let mut navs = Vec::new();
-                // A clip editor opens under the playlist (`ui::split`); the mixer replaces both.
-                let editor = !matches!(self.nav.view, View::Playlist | View::Mixer);
-                let view_rect = app.regions.editor;
-                let split = &mut self.main_screen.split;
-                let step = crate::ui::anim::step(ui.ctx(), crate::ui::anim::PANEL_KEEP);
-                if split.step(editor, view_rect.height() * metrics.ppp(), step) {
-                    ui.ctx().request_repaint();
-                }
-                let split = *split;
-                // The mixer, the playlist and the bottom editor are focus containers (`showMainMixer`, `focusEditor`).
-                // The one holding the focus takes the editing and zoom keys while nothing covers the view (the strip
-                // and the rack do not, as for the pointer; the focused control first, so its Escape deselects before
-                // either closes); with the focus at the root, the open editor, else the playlist, so copy
-                // and paste work before any tap (`ui/edit_keys.rs`).
-                let ctx = ui.ctx().clone();
-                let (free, root) = (!covered, focus::focused(&ctx).is_none());
-                // Says whether container `id`, drawn next, holds the keys; gives its id.
-                let keys = |id: &str, at_root: bool| {
-                    let held = focus::within(&ctx, egui::Id::new(id)) || root && at_root;
-                    crate::ui::edit_keys::set_focus(&ctx, free && held);
-                    egui::Id::new(id)
-                };
-                if self.nav.view == View::Mixer {
-                    focus::container(ui, keys(focus::MIXER, true), view_rect, |ui| {
-                        navs.extend(self.slots.view(View::Mixer, ui, &mut app));
-                    });
-                } else {
-                    let (top, bottom, shown) = split.layout(view_rect, &metrics);
-                    let top = if editor { top } else { view_rect };
-                    app.regions.editor = top;
-                    // The editors may fill the window. A playlist under its ruler's height is 0 (`ui::split`) and not
-                    // drawn: nothing of it takes touches or the focus over the editor.
-                    if top.height() > 0.0 {
-                        focus::container(ui, keys(focus::PLAYLIST, !editor), top, |ui| {
-                            self.main_screen.playlist(ui, &mut app, input, &mut actions);
-                        });
+        // Android headless: Gemini's Compose UI is the only UI, so the egui screens are
+        // not drawn at all. The engine logic before and after this point still ticks
+        // (audio, actions, autosave, export, snapshot); egui-only overlays other than
+        // Message/SaveDialog/Busy (bridged in the snapshot) are unreachable on Android.
+        let (mut actions, mut navs, overlay_navs, edit) = if cfg!(target_os = "android") {
+            (ScreenActions::default(), Vec::new(), Vec::new(), None)
+        } else {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE.fill(self.theme.colors.background.to_color32()))
+                .show(ctx, |ui| {
+                    // The keyboard panel animates to its preferred height (`preferredKbdSize`).
+                    let screen = ui.max_rect();
+                    // The hand resize before the layout, so the panel follows the finger in this frame. The rack never
+                    // covers the bar; any other overlay but the strip covers everything.
+                    let over =
+                        |o: &Overlay| !matches!(o, Overlay::Rack(_) | Overlay::KeyboardSettings);
+                    let covered = self.nav.overlays.iter().any(over);
+                    let grabbed = self
+                        .main_screen
+                        .grab(ui, &metrics, covered, screen.height());
+                    let (mut regions, strip) = panel::panel_layout(
+                        ui.ctx(),
+                        screen,
+                        grabbed,
+                        strip_n,
+                        &mut self.settings,
+                        &mut self.main_screen,
+                        &mut self.nav.overlays,
+                        &metrics,
+                    );
+                    // The rack slides in and out a step per frame; the view is laid out left of it.
+                    let racked = (self.nav.overlays.iter()).any(|o| matches!(o, Overlay::Rack(_)));
+                    let width = regions.area.width() * metrics.ppp();
+                    let open = self.slots.rack.slide(racked, width, ui.ctx());
+                    if open > 0.0 && open < 1.0 {
+                        ui.ctx().request_repaint();
                     }
-                    // The bottom editor shows the current track's current clip, and follows it: a tap, `Edit`, a double
-                    // tap or `Select clip` re-targets it, after the playlist's frame. It collapses whenever the current
-                    // track has no current clip.
-                    let current = self.main_screen.clips.current_clip(&app);
-                    let followed = || current.and_then(|r| self.slots.follow(r.into(), app.song));
-                    match editor.then(followed) {
-                        None => {}
-                        // At once, so that no frame shows the editor's chrome (Undo, Preview) without it.
-                        Some(None) => {
-                            self.nav.view = View::Playlist;
-                            navs.push(Nav::Collapse);
-                        }
-                        Some(Some(view)) => {
-                            self.nav.view = view;
-                            if let View::PianoRoll(channel) = view {
-                                self.slots.piano_roll.sounding =
-                                    lit.get(channel).copied().unwrap_or(0);
-                            }
-                            if let View::AutomationEditor(channel) = view {
-                                let editor = &mut self.slots.automation_editor;
-                                let key = editor.current(app.song, channel);
-                                editor.init = key.and_then(|k| {
-                                    automation::automated_init(&self.automated, app.song, k)
-                                });
-                            }
-                            app.regions.editor = bottom;
-                            focus::container(ui, keys(focus::EDITOR, true), shown, |ui| {
-                                let clip = ui.clip_rect();
-                                ui.set_clip_rect(clip.intersect(shown));
-                                navs.extend(self.slots.view(view, ui, &mut app));
-                                ui.set_clip_rect(clip);
-                                // The colour band and its close ribbon over the editor, the shadow over the playlist.
-                                // The ribbon's tap: the playlist alone again, the clip kept; a focus in the editor goes
-                                // back to the playlist.
-                                let channel = app.song.channels.get(*app.selected);
-                                let color = channel.map_or(cx.theme.colors.menu_fill, |c| {
-                                    crate::theme::channel_color(c.hue, cx.theme)
-                                });
-                                split::band(
-                                    ui.painter(),
-                                    view_rect,
-                                    shown.top(),
-                                    color.to_color32(),
-                                    &metrics,
-                                );
-                                split::shadow(ui.painter(), top, &metrics);
-                                let split = &mut self.main_screen.split;
-                                let screen = app.regions.screen.right();
-                                if split::ribbon(
-                                    ui,
-                                    split,
-                                    (view_rect, shown.top()),
-                                    screen,
-                                    color,
-                                    &mut app.settings.editor_ribbon_shift,
-                                    &cx,
-                                ) {
-                                    navs.push(Nav::Collapse);
-                                    if focus::within(ui.ctx(), egui::Id::new(focus::EDITOR)) {
-                                        focus::move_to(ui.ctx(), egui::Id::new(focus::PLAYLIST));
-                                    }
-                                }
+                    regions = regions.with_rack(open, &metrics);
+                    // The keyboard settings strip takes its height off the top of the keys.
+                    regions = regions.with_strip(strip, &metrics);
+                    let input = ScreenInput {
+                        view: self.nav.view,
+                        tracks: &tracks,
+                        selected: self.selected_channel,
+                        settings: &shown,
+                        audio: snapshot.as_ref(),
+                        bpm: shown_bpm,
+                        history: (self.history.can_undo(), self.history.can_redo()),
+                        preview: self.preview,
+                        can_preview: false,
+                        scale_name: scale_name.as_deref(),
+                        sample_row: None,
+                        pads: false,
+                        keyboard: key_input,
+                        piano,
+                        covered: views::covered(&self.nav.overlays, &regions, ui),
+                        wheels,
+                        chords,
+                    };
+                    // Keep the Settings MCP status in sync with the bridge that is actually running. The bridge is
+                    // restarted after settings changes in `keep_settings`, so the next frame reflects bind failures too.
+                    self.slots.settings_tab.set_mcp_status(mcp_status);
+                    let mut app = AppCtx {
+                        cx,
+                        regions,
+                        song: &mut self.song,
+                        audio: &mut self.audio,
+                        selected: &mut self.selected_channel,
+                        snapshot: snapshot.as_ref(),
+                        playing: self.main_screen.playing,
+                        armed: self.main_screen.armed,
+                        previewing,
+                        middle_c_is_c4: shown.middle_c_is_c4,
+                        settings: &mut self.settings,
+                        ghost_notes: shown.ghost_notes,
+                        files: &mut self.files,
+                        edit: None,
+                        answer,
+                        covered: input.covered,
+                        playhead: None,
+                        seek: None,
+                        midi_devices: self.midi.link.ports(),
+                        midi_rescan: false,
+                    };
+                    // The view, then the transport and keyboard over it, then the overlays bottom to top: what is
+                    // drawn later takes the input first.
+                    let mut actions = ScreenActions {
+                        panel_sizes: grabbed,
+                        ..ScreenActions::default()
+                    };
+                    let mut navs = Vec::new();
+                    // A clip editor opens under the playlist (`ui::split`); the mixer replaces both.
+                    let editor = !matches!(self.nav.view, View::Playlist | View::Mixer);
+                    let view_rect = app.regions.editor;
+                    let split = &mut self.main_screen.split;
+                    let step = crate::ui::anim::step(ui.ctx(), crate::ui::anim::PANEL_KEEP);
+                    if split.step(editor, view_rect.height() * metrics.ppp(), step) {
+                        ui.ctx().request_repaint();
+                    }
+                    let split = *split;
+                    // The mixer, the playlist and the bottom editor are focus containers (`showMainMixer`, `focusEditor`).
+                    // The one holding the focus takes the editing and zoom keys while nothing covers the view (the strip
+                    // and the rack do not, as for the pointer; the focused control first, so its Escape deselects before
+                    // either closes); with the focus at the root, the open editor, else the playlist, so copy
+                    // and paste work before any tap (`ui/edit_keys.rs`).
+                    let ctx = ui.ctx().clone();
+                    let (free, root) = (!covered, focus::focused(&ctx).is_none());
+                    // Says whether container `id`, drawn next, holds the keys; gives its id.
+                    let keys = |id: &str, at_root: bool| {
+                        let held = focus::within(&ctx, egui::Id::new(id)) || root && at_root;
+                        crate::ui::edit_keys::set_focus(&ctx, free && held);
+                        egui::Id::new(id)
+                    };
+                    if self.nav.view == View::Mixer {
+                        focus::container(ui, keys(focus::MIXER, true), view_rect, |ui| {
+                            navs.extend(self.slots.view(View::Mixer, ui, &mut app));
+                        });
+                    } else {
+                        let (top, bottom, shown) = split.layout(view_rect, &metrics);
+                        let top = if editor { top } else { view_rect };
+                        app.regions.editor = top;
+                        // The editors may fill the window. A playlist under its ruler's height is 0 (`ui::split`) and not
+                        // drawn: nothing of it takes touches or the focus over the editor.
+                        if top.height() > 0.0 {
+                            focus::container(ui, keys(focus::PLAYLIST, !editor), top, |ui| {
+                                self.main_screen.playlist(ui, &mut app, input, &mut actions);
                             });
                         }
+                        // The bottom editor shows the current track's current clip, and follows it: a tap, `Edit`, a double
+                        // tap or `Select clip` re-targets it, after the playlist's frame. It collapses whenever the current
+                        // track has no current clip.
+                        let current = self.main_screen.clips.current_clip(&app);
+                        let followed =
+                            || current.and_then(|r| self.slots.follow(r.into(), app.song));
+                        match editor.then(followed) {
+                            None => {}
+                            // At once, so that no frame shows the editor's chrome (Undo, Preview) without it.
+                            Some(None) => {
+                                self.nav.view = View::Playlist;
+                                navs.push(Nav::Collapse);
+                            }
+                            Some(Some(view)) => {
+                                self.nav.view = view;
+                                if let View::PianoRoll(channel) = view {
+                                    self.slots.piano_roll.sounding =
+                                        lit.get(channel).copied().unwrap_or(0);
+                                }
+                                if let View::AutomationEditor(channel) = view {
+                                    let editor = &mut self.slots.automation_editor;
+                                    let key = editor.current(app.song, channel);
+                                    editor.init = key.and_then(|k| {
+                                        automation::automated_init(&self.automated, app.song, k)
+                                    });
+                                }
+                                app.regions.editor = bottom;
+                                focus::container(ui, keys(focus::EDITOR, true), shown, |ui| {
+                                    let clip = ui.clip_rect();
+                                    ui.set_clip_rect(clip.intersect(shown));
+                                    navs.extend(self.slots.view(view, ui, &mut app));
+                                    ui.set_clip_rect(clip);
+                                    // The colour band and its close ribbon over the editor, the shadow over the playlist.
+                                    // The ribbon's tap: the playlist alone again, the clip kept; a focus in the editor goes
+                                    // back to the playlist.
+                                    let channel = app.song.channels.get(*app.selected);
+                                    let color = channel.map_or(cx.theme.colors.menu_fill, |c| {
+                                        crate::theme::channel_color(c.hue, cx.theme)
+                                    });
+                                    split::band(
+                                        ui.painter(),
+                                        view_rect,
+                                        shown.top(),
+                                        color.to_color32(),
+                                        &metrics,
+                                    );
+                                    split::shadow(ui.painter(), top, &metrics);
+                                    let split = &mut self.main_screen.split;
+                                    let screen = app.regions.screen.right();
+                                    if split::ribbon(
+                                        ui,
+                                        split,
+                                        (view_rect, shown.top()),
+                                        screen,
+                                        color,
+                                        &mut app.settings.editor_ribbon_shift,
+                                        &cx,
+                                    ) {
+                                        navs.push(Nav::Collapse);
+                                        if focus::within(ui.ctx(), egui::Id::new(focus::EDITOR)) {
+                                            focus::move_to(
+                                                ui.ctx(),
+                                                egui::Id::new(focus::PLAYLIST),
+                                            );
+                                        }
+                                    }
+                                });
+                            }
+                        }
                     }
-                }
-                // Escape belongs to the topmost popup or overlay: a popup the view shows over the overlays has taken
-                // it (`popup::show`); otherwise it is held back from the overlays below the topmost one.
-                let handed = matches!(self.back_escape, Some((_, true)));
-                let escape = !self.nav.overlays.is_empty() && (views::take_escape(ui) | handed);
-                // After the view, which makes its editor's state: SOLO CLIP shows while the current track has a
-                // current clip, in every view.
-                let current = (self.main_screen.clips).current_clip(&app);
-                let show = app.settings.show_hidden_tracks;
-                row_clip =
-                    sample_row::current(app.song, *app.selected, &self.slots.audio_editor, show);
-                let row_slot = |key: ClipKey| key.clip(app.song)?.file.sample.as_deref();
-                let input = ScreenInput {
-                    // As the view left it: the editor followed the playlist, or collapsed.
-                    view: self.nav.view,
-                    can_preview: current.is_some(),
-                    sample_row: row_clip.map(|key| sample_row::Row::of(row_slot(key))),
-                    pads: views::drum_editor::pads_channel(app.song, *app.selected).is_some(),
-                    ..input
-                };
-                // A tap on an editor's playhead knob plays (`AppCtx::play`): before the transport's buttons, which may
-                // stop it this frame.
-                self.main_screen.playing |= app.playing;
-                self.main_screen
-                    .chrome(ui, &cx, input, &regions, &mut actions);
-                views::drum_editor::after_chrome(&mut self.slots.drum_editor, ui, &mut app);
-                // The corner buttons go over the rack and under the other overlays.
-                let hue = app.song.channels.get(input.selected).map_or(0.0, |c| c.hue);
-                let ink = crate::theme::channel_color(hue, cx.theme).to_color32();
-                // The rack tab's place, which a drag of it may move (PR #87): out of the settings for the frame, and
-                // back in.
-                let tab_place = std::cell::Cell::new(app.settings.rack_tab_place);
-                let corner = |ui: &mut egui::Ui| {
-                    let (selected, screen) = ((input.selected, ink), &mut self.main_screen);
-                    let place = tab_place.get();
-                    let at =
-                        screen.corner_buttons(ui, &cx, selected, &regions, &mut actions, place);
-                    tab_place.set(at);
-                };
-                let overlay_navs =
-                    (self.slots).overlays(&mut self.nav.overlays, ui, &mut app, escape, corner);
-                app.settings.rack_tab_place = tab_place.get();
-                #[cfg(test)]
-                match self.test_edit.take() {
-                    Some(SongEdit::Replaced) => app.song_replaced(),
-                    Some(SongEdit::Param) => app.param_edited(),
-                    Some(SongEdit::ChannelParam) => app.channel_param_edited(),
-                    Some(edit) => app.song_edited(edit == SongEdit::Final),
-                    None => {}
-                }
-                // The transport bar's GENERATE (the piano roll only, PR #87) opens the roll's `Generate` panel.
-                if let (true, View::PianoRoll(channel)) = (actions.generate, self.nav.view) {
-                    (self.slots.piano_roll).open_generate(ui.ctx(), app.song, channel);
-                }
-                navs.extend(actions.nav.take());
-                actions.playhead = app.playhead;
-                actions.seek = app.seek.or(actions.seek);
-                midi_rescan = app.midi_rescan;
-                (actions, navs, overlay_navs, app.edit)
-            })
-            .inner;
+                    // Escape belongs to the topmost popup or overlay: a popup the view shows over the overlays has taken
+                    // it (`popup::show`); otherwise it is held back from the overlays below the topmost one.
+                    let handed = matches!(self.back_escape, Some((_, true)));
+                    let escape = !self.nav.overlays.is_empty() && (views::take_escape(ui) | handed);
+                    // After the view, which makes its editor's state: SOLO CLIP shows while the current track has a
+                    // current clip, in every view.
+                    let current = (self.main_screen.clips).current_clip(&app);
+                    let show = app.settings.show_hidden_tracks;
+                    row_clip = sample_row::current(
+                        app.song,
+                        *app.selected,
+                        &self.slots.audio_editor,
+                        show,
+                    );
+                    let row_slot = |key: ClipKey| key.clip(app.song)?.file.sample.as_deref();
+                    let input = ScreenInput {
+                        // As the view left it: the editor followed the playlist, or collapsed.
+                        view: self.nav.view,
+                        can_preview: current.is_some(),
+                        sample_row: row_clip.map(|key| sample_row::Row::of(row_slot(key))),
+                        pads: views::drum_editor::pads_channel(app.song, *app.selected).is_some(),
+                        ..input
+                    };
+                    // A tap on an editor's playhead knob plays (`AppCtx::play`): before the transport's buttons, which may
+                    // stop it this frame.
+                    self.main_screen.playing |= app.playing;
+                    self.main_screen
+                        .chrome(ui, &cx, input, &regions, &mut actions);
+                    views::drum_editor::after_chrome(&mut self.slots.drum_editor, ui, &mut app);
+                    // The corner buttons go over the rack and under the other overlays.
+                    let hue = app.song.channels.get(input.selected).map_or(0.0, |c| c.hue);
+                    let ink = crate::theme::channel_color(hue, cx.theme).to_color32();
+                    // The rack tab's place, which a drag of it may move (PR #87): out of the settings for the frame, and
+                    // back in.
+                    let tab_place = std::cell::Cell::new(app.settings.rack_tab_place);
+                    let corner = |ui: &mut egui::Ui| {
+                        let (selected, screen) = ((input.selected, ink), &mut self.main_screen);
+                        let place = tab_place.get();
+                        let at =
+                            screen.corner_buttons(ui, &cx, selected, &regions, &mut actions, place);
+                        tab_place.set(at);
+                    };
+                    let overlay_navs =
+                        (self.slots).overlays(&mut self.nav.overlays, ui, &mut app, escape, corner);
+                    app.settings.rack_tab_place = tab_place.get();
+                    #[cfg(test)]
+                    match self.test_edit.take() {
+                        Some(SongEdit::Replaced) => app.song_replaced(),
+                        Some(SongEdit::Param) => app.param_edited(),
+                        Some(SongEdit::ChannelParam) => app.channel_param_edited(),
+                        Some(edit) => app.song_edited(edit == SongEdit::Final),
+                        None => {}
+                    }
+                    // The transport bar's GENERATE (the piano roll only, PR #87) opens the roll's `Generate` panel.
+                    if let (true, View::PianoRoll(channel)) = (actions.generate, self.nav.view) {
+                        (self.slots.piano_roll).open_generate(ui.ctx(), app.song, channel);
+                    }
+                    navs.extend(actions.nav.take());
+                    actions.playhead = app.playhead;
+                    actions.seek = app.seek.or(actions.seek);
+                    midi_rescan = app.midi_rescan;
+                    (actions, navs, overlay_navs, app.edit)
+                })
+                .inner
+        };
         // Before anything else reads the song: its own values, for the edits, the undo steps and the engines.
         self.hide_automation(edit == Some(SongEdit::Replaced));
         if midi_rescan {
@@ -3944,10 +4025,12 @@ impl HoneydewApp {
         // The focus cursor, over everything.
         focus::end_frame(ctx, &self.theme);
         // The tooltip of the control under the pointer, once every control has named its own.
+        // Not drawn on Android: no egui view there.
         let cx = UiCtx {
             theme: &self.theme,
             m: &metrics,
         };
+        #[cfg(not(target_os = "android"))]
         crate::ui::tooltip::show(ctx, &cx);
         if let Some(started) = started {
             let work = started.elapsed().as_secs_f64();
@@ -4017,7 +4100,7 @@ impl HoneydewApp {
     fn back(&mut self, ctx: &egui::Context) {
         let back = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::BrowserBack));
         #[cfg(target_os = "android")]
-        let back = crate::android::take_back(ctx) || (back && !crate::android::back_callback());
+        let back = crate::android::take_back() || (back && !crate::android::back_callback());
         // With overlays open and no popup over them, the topmost overlay takes the close itself (`Slots::overlays`): no
         // view under it takes Back's Escape on the way (a focused editor's Escape only deselects, #147).
         let hand = !self.nav.overlays.is_empty() && !self.back_modal;

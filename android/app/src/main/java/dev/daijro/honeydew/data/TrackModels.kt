@@ -17,7 +17,10 @@ data class TrackSnapshot(
     val tick: Long,
     val playing: Boolean,
     val modified: Boolean,
-    val legacyUi: Boolean,
+    val message: EngineMessage?,
+    val saveDialogName: String?,
+    val busyTitle: String?,
+    val flash: String?,
     val tracks: List<Track>,
     val channels: List<Channel>,
     val settings: List<SettingItem>,
@@ -53,6 +56,14 @@ data class TrackSnapshot(
     data class Note(val pos: Long, val lengthTicks: Double, val key: Int)
     data class DrumHit(val pos: Long, val pad: Int)
     data class AutomationPoint(val pos: Long, val value: Float, val shape: String, val tension: Int)
+    /** A question/message the Rust engine is waiting on (exit, unsaved changes, errors). */
+    data class EngineMessage(
+        val lines: List<String>,
+        val confirmYes: String?,
+        val confirmNo: String?,
+        val extra: String?,
+    )
+
     data class ClipRef(val channelId: Int, val lane: Int, val clipId: Int)
 
     data class Channel(
@@ -246,7 +257,18 @@ data class TrackSnapshot(
                 tick = root.optLong("tick", 0L),
                 playing = root.optBoolean("playing", false),
                 modified = root.optBoolean("modified", false),
-                legacyUi = root.optBoolean("legacyUi", false),
+                message = root.optJSONObject("message")?.let { msg ->
+                    val linesJson = msg.optJSONArray("lines")
+                    EngineMessage(
+                        lines = if (linesJson == null) emptyList() else List(linesJson.length()) { linesJson.optString(it) },
+                        confirmYes = msg.optString("confirmYes").ifEmpty { null },
+                        confirmNo = msg.optString("confirmNo").ifEmpty { null },
+                        extra = msg.optString("extra").ifEmpty { null },
+                    )
+                },
+                saveDialogName = root.optString("saveDialogName").ifEmpty { null },
+                busyTitle = root.optString("busyTitle").ifEmpty { null },
+                flash = root.optString("flash").ifEmpty { null },
                 tracks = tracks,
                 channels = channels,
                 settings = settings,
@@ -257,7 +279,7 @@ data class TrackSnapshot(
 
 object EngineBridge {
     fun send(action: JSONObject, onError: (String?) -> Unit) {
-        val accepted = HoneydewActivity.submitTrackAction(action.toString())
+        val accepted = HoneydewActivity.engineAction(action.toString())
         onError(if (accepted) null else "Could not queue action. Engine queue may be busy.")
     }
 

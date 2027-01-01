@@ -312,17 +312,6 @@ private fun ProjectFilesCard(
                 modifier = Modifier.padding(vertical = 4.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
             )
-            OutlinedButton(
-                onClick = { EngineBridge.send(JSONObject().put("type", "showLegacy"), onError) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("project_more_tools_button"),
-            ) {
-                Icon(StudioIcons.OpenLegacy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("More project tools")
-            }
         }
     }
 }
@@ -479,17 +468,6 @@ fun SettingsScreen(
                 }
             }
 
-            OutlinedButton(
-                onClick = { EngineBridge.send(JSONObject().put("type", "showLegacy"), onError) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("settings_more_button"),
-            ) {
-                Icon(StudioIcons.OpenLegacy, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("More settings")
-            }
 
             Spacer(Modifier.height(8.dp))
         }

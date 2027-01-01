@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -73,7 +72,6 @@ fun StudioTopBar(
     song: TrackSnapshot?,
     destination: StudioDestination,
     showTrackActions: Boolean,
-    showLegacyAction: Boolean,
     onError: (String?) -> Unit,
 ) {
     var addTrackMenu by remember { mutableStateOf(false) }
@@ -160,20 +158,6 @@ fun StudioTopBar(
                             )
                         }
                     }
-                }
-            }
-            if (showLegacyAction) {
-                IconButton(
-                    onClick = {
-                        EngineBridge.send(JSONObject().put("type", "showLegacy"), onError)
-                    },
-                    modifier = Modifier.testTag("open_legacy_ui_button"),
-                ) {
-                    Icon(
-                        imageVector = StudioIcons.OpenLegacy,
-                        contentDescription = "Open full desktop view",
-                        modifier = Modifier.size(20.dp),
-                    )
                 }
             }
         },
@@ -339,24 +323,3 @@ fun StudioEmptyState(
     }
 }
 
-@Composable
-fun LegacyRestorePill(
-    onRestore: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ElevatedButton(
-        onClick = onRestore,
-        shape = RoundedCornerShape(20.dp),
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .testTag("restore_material_ui_button"),
-    ) {
-        Icon(
-            imageVector = StudioIcons.Tracks,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text("Strewberry Studio", maxLines = 1)
-    }
-}

@@ -233,10 +233,7 @@ async fn run_web() -> Result<(), wasm_bindgen::JsValue> {
 /// The keymap key ([`keymap::key_at`]) and the modifiers of browser key `event`, when some action binds them
 /// ([`keymap::Keymap::binds`]).
 #[cfg(target_arch = "wasm32")]
-fn bound_key(
-    event: &web_sys::KeyboardEvent,
-    ctx: &egui::Context,
-) -> Option<(Key, Modifiers)> {
+fn bound_key(event: &web_sys::KeyboardEvent, ctx: &egui::Context) -> Option<(Key, Modifiers)> {
     let mods = Modifiers {
         alt: event.alt_key(),
         ctrl: event.ctrl_key(),

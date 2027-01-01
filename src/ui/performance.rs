@@ -573,9 +573,7 @@ pub fn overlay(
 
 #[cfg(test)]
 mod tests {
-    use egui::{
-        CentralPanel, Color32, Context, Frame, RawInput, Shape, epaint::ClippedShape,
-    };
+    use egui::{CentralPanel, Color32, Context, Frame, RawInput, Shape, epaint::ClippedShape};
 
     use super::*;
 

@@ -548,8 +548,7 @@ impl MainMenu {
         let x = square.right() + 5.0 / m.ppp();
         let top = room.center().y - name.size().y / 2.0;
         // The version's baseline on the name's.
-        let baseline =
-            |g: &egui::Galley| (g.rows[0].row.glyphs.first()).map_or(0.0, |gl| gl.pos.y);
+        let baseline = |g: &egui::Galley| (g.rows[0].row.glyphs.first()).map_or(0.0, |gl| gl.pos.y);
         let version_top = top + baseline(&name) - baseline(&version);
         let name_w = name.size().x;
         painter.galley(pos2(x, top), name, text);

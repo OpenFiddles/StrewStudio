@@ -329,10 +329,7 @@ mod tests {
             m: &m,
         };
         let text = theme.colors.text.to_color32();
-        let rect = Rect::from_min_size(
-            egui::pos2(10.0, 20.0),
-            egui::vec2(400.0, 100.0),
-        );
+        let rect = Rect::from_min_size(egui::pos2(10.0, 20.0), egui::vec2(400.0, 100.0));
         let ctx = Context::default();
         let mut state = PanelState::new(&panel().unwrap());
         let mut lines = Vec::new();

@@ -1,80 +1,104 @@
-//! Android's NativeActivity entry point and access to app-private storage and APK assets.
+//! Android: the headless Rust engine behind Gemini's Compose UI.
+//!
+//! There is no eframe and no NativeActivity on Android. `HoneydewActivity` is a
+//! ComponentActivity hosting Gemini's Material 3 Compose screens; it calls
+//! [`engineInit`](Java_dev_daijro_honeydew_HoneydewActivity_engineInit) once, which
+//! starts the engine thread ticking [`HoneydewApp`](crate::app::HoneydewApp) without
+//! drawing any egui view. Kotlin and the engine communicate through this API:
+//!
+//! - Kotlin -> engine: `engineSnapshot()` (JSON state, polled), `engineAction(json)`,
+//!   `engineLifecycle(state)`, `onBack`, `onLeaving`, and the picker/permission result
+//!   callbacks below.
+//! - Engine -> Kotlin: the `HoneydewActivity` methods called through [`with_activity`]
+//!   (file pickers, mic permission, audio focus, share, download, install, quit, ...).
+//!
+//! egui types still live inside the engine (`HoneydewApp` is built on them); that
+//! untangle is separate from removing eframe/NativeActivity, and is not done yet.
 
 use std::collections::VecDeque;
 use std::ffi::CString;
 use std::io::Read;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU8, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use android_activity::{AndroidApp, ndk::asset::Asset};
+use ndk::asset::Asset;
 
 use crate::audio_engine::RecordTap;
 use crate::recording::input::{InputRing, Mic};
 
-static ACTIVITY: Mutex<Option<AndroidApp>> = Mutex::new(None);
+/// What Kotlin handed the engine at `engineInit`: the activity (for callbacks), the
+/// app-private and external files folders, and the APK asset manager.
+struct EngineHost {
+    vm: usize,
+    activity: jni::objects::GlobalRef,
+    data_dir: Option<PathBuf>,
+    external_dir: Option<PathBuf>,
+    asset_manager: usize,
+}
+
+static HOST: Mutex<Option<EngineHost>> = Mutex::new(None);
 static DISPLAY_DPI: AtomicU32 = AtomicU32::new(0);
-static TRACK_SNAPSHOT: Mutex<Option<String>> = Mutex::new(None);
-static TRACK_ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-static TRACK_CONTEXT: Mutex<Option<egui::Context>> = Mutex::new(None);
-static LEGACY_UI_REQUESTED: AtomicBool = AtomicBool::new(false);
-static MATERIAL_AUDIO_GESTURE: AtomicBool = AtomicBool::new(false);
-const MAX_TRACK_ACTIONS: usize = 64;
-const MAX_TRACK_ACTION_BYTES: usize = 4096;
+static SDK_VERSION: AtomicI32 = AtomicI32::new(0);
+/// Surface size in device pixels, for the engine's metrics (no egui view is drawn).
+static SURFACE_PX: Mutex<(f32, f32)> = Mutex::new((1080.0, 2400.0));
+static ENGINE_SNAPSHOT: Mutex<Option<String>> = Mutex::new(None);
+static ENGINE_ACTIONS: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+static ENGINE_CONTEXT: Mutex<Option<egui::Context>> = Mutex::new(None);
+static ENGINE_PAUSED: AtomicBool = AtomicBool::new(false);
+static ENGINE_STARTED: AtomicBool = AtomicBool::new(false);
+static ENGINE_AUDIO_GESTURE: AtomicBool = AtomicBool::new(false);
+const MAX_ENGINE_ACTIONS: usize = 64;
+const MAX_ENGINE_ACTION_BYTES: usize = 4096;
 
-pub fn request_material_audio_start() {
-    MATERIAL_AUDIO_GESTURE.store(true, Ordering::Release);
+/// A Compose tap asked for audio (play/seek): the next engine tick may start the
+/// output device, as a click would on the desktop.
+pub fn request_engine_audio_start() {
+    ENGINE_AUDIO_GESTURE.store(true, Ordering::Release);
 }
 
-pub fn take_material_audio_gesture() -> bool {
-    MATERIAL_AUDIO_GESTURE.swap(false, Ordering::AcqRel)
+pub fn take_engine_audio_gesture() -> bool {
+    ENGINE_AUDIO_GESTURE.swap(false, Ordering::AcqRel)
 }
 
-pub fn show_legacy_ui() {
-    LEGACY_UI_REQUESTED.store(true, Ordering::Release);
-}
-
-pub fn legacy_ui_requested() -> bool {
-    LEGACY_UI_REQUESTED.load(Ordering::Acquire)
-}
-
-pub fn show_material_ui() {
-    LEGACY_UI_REQUESTED.store(false, Ordering::Release);
-}
-
-pub fn publish_track_snapshot(snapshot: String) {
-    match TRACK_SNAPSHOT.lock() {
+/// The engine's latest snapshot JSON, for `engineSnapshot()`.
+pub fn publish_engine_snapshot_json(snapshot: String) {
+    match ENGINE_SNAPSHOT.lock() {
         Ok(mut latest) => *latest = Some(snapshot),
-        Err(error) => eprintln!("Android track snapshot lock failed: {error}"),
+        Err(error) => eprintln!("Android engine snapshot lock failed: {error}"),
     }
 }
 
-pub fn set_track_context(context: egui::Context) {
-    match TRACK_CONTEXT.lock() {
+/// The engine thread's egui context, kept so queued actions can wake a tick. The
+/// context draws nothing on Android; it is the engine's input/time vehicle for now.
+pub fn set_engine_context(context: egui::Context) {
+    match ENGINE_CONTEXT.lock() {
         Ok(mut latest) => *latest = Some(context),
-        Err(error) => eprintln!("Android track context lock failed: {error}"),
+        Err(error) => eprintln!("Android engine context lock failed: {error}"),
     }
 }
 
-pub fn take_track_actions() -> Vec<String> {
-    match TRACK_ACTIONS.lock() {
+/// The actions Kotlin queued since the last tick.
+pub fn take_engine_actions() -> Vec<String> {
+    match ENGINE_ACTIONS.lock() {
         Ok(mut actions) => actions.drain(..).collect(),
         Err(error) => {
-            eprintln!("Android track action lock failed: {error}");
+            eprintln!("Android engine action lock failed: {error}");
             Vec::new()
         }
     }
 }
 
+/// Kotlin polls the engine state: the latest snapshot JSON, or null before the first.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_trackSnapshot(
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_engineSnapshot(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
 ) -> jni::sys::jstring {
-    let snapshot = match TRACK_SNAPSHOT.lock() {
+    let snapshot = match ENGINE_SNAPSHOT.lock() {
         Ok(snapshot) => snapshot.clone(),
         Err(error) => {
-            eprintln!("Android track snapshot lock failed: {error}");
+            eprintln!("Android engine snapshot lock failed: {error}");
             None
         }
     };
@@ -82,7 +106,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_trackSnapshot(
         Some(json) => match env.new_string(json) {
             Ok(value) => value.into_raw(),
             Err(error) => {
-                eprintln!("Android track snapshot could not be returned to Kotlin: {error}");
+                eprintln!("Android engine snapshot could not be returned to Kotlin: {error}");
                 std::ptr::null_mut()
             }
         },
@@ -90,8 +114,10 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_trackSnapshot(
     }
 }
 
+/// Kotlin sends one engine action (JSON, `{"type": ...}`): queued for the next tick.
+/// False when the queue is full or the action is oversized.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_submitTrackAction(
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_engineAction(
     mut env: jni::JNIEnv<'_>,
     _class: jni::objects::JClass<'_>,
     action: jni::objects::JString<'_>,
@@ -99,30 +125,30 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_submitTrackActi
     let action = match env.get_string(&action) {
         Ok(action) => action.to_string_lossy().into_owned(),
         Err(error) => {
-            eprintln!("Android track action could not be read: {error}");
+            eprintln!("Android engine action could not be read: {error}");
             return jni::sys::JNI_FALSE;
         }
     };
-    if action.len() > MAX_TRACK_ACTION_BYTES {
-        eprintln!("Android track action exceeded the size limit");
+    if action.len() > MAX_ENGINE_ACTION_BYTES {
+        eprintln!("Android engine action exceeded the size limit");
         return jni::sys::JNI_FALSE;
     }
-    let queued = match TRACK_ACTIONS.lock() {
-        Ok(mut actions) if actions.len() < MAX_TRACK_ACTIONS => {
+    let queued = match ENGINE_ACTIONS.lock() {
+        Ok(mut actions) if actions.len() < MAX_ENGINE_ACTIONS => {
             actions.push_back(action);
             true
         }
         Ok(_) => false,
         Err(error) => {
-            eprintln!("Android track action lock failed: {error}");
+            eprintln!("Android engine action lock failed: {error}");
             false
         }
     };
     if queued {
-        let context = match TRACK_CONTEXT.lock() {
+        let context = match ENGINE_CONTEXT.lock() {
             Ok(context) => context.clone(),
             Err(error) => {
-                eprintln!("Android track context lock failed: {error}");
+                eprintln!("Android engine context lock failed: {error}");
                 None
             }
         };
@@ -137,7 +163,6 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_submitTrackActi
     }
 }
 
-/// The Activity refreshes physical density at creation and configuration changes; zero means unavailable.
 pub fn display_dpi() -> f32 {
     f32::from_bits(DISPLAY_DPI.load(Ordering::Relaxed))
 }
@@ -249,8 +274,8 @@ pub fn inputs() -> Vec<(i32, String)> {
 pub fn open_input(
     label: &str,
     rate: u32,
-) -> Result<(Arc<InputRing>, android_activity::ndk::audio::AudioStream), String> {
-    use android_activity::ndk::audio::{
+) -> Result<(Arc<InputRing>, ndk::audio::AudioStream), String> {
+    use ndk::audio::{
         AudioCallbackResult, AudioDirection, AudioFormat, AudioPerformanceMode, AudioStreamBuilder,
     };
     let (id, _) = (inputs().into_iter())
@@ -335,7 +360,7 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onInterrupted(
     }
 }
 
-/// `onPause`, before Android pauses the app thread, which then runs no frame until the app is back: the frame that
+/// `onPause`: the engine tick that
 /// writes the song's unsaved changes ([`crate::project_files::leave`]) runs first, waited for up to half a second.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLeaving(
@@ -352,14 +377,12 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onLeaving(
     }
 }
 
-/// Back was pressed (Android 13 and up hand it to `HoneydewActivity`'s back callback, not as a key) and waits for
-/// the next frame ([`take_back`]), which [`BACK_WAKE`] asks for.
+/// Back was pressed (the Activity's back callback) and waits for the next engine tick
+/// ([`take_back`]).
 static BACK: AtomicBool = AtomicBool::new(false);
-static BACK_WAKE: std::sync::OnceLock<egui::Context> = std::sync::OnceLock::new();
 
-/// Back was pressed since the last call. `ctx` is the context a later press wakes.
-pub fn take_back(ctx: &egui::Context) -> bool {
-    BACK_WAKE.get_or_init(|| ctx.clone());
+/// Back was pressed since the last call.
+pub fn take_back() -> bool {
     BACK.swap(false, Ordering::AcqRel)
 }
 
@@ -369,21 +392,17 @@ pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_onBack(
     _class: jni::objects::JClass<'_>,
 ) {
     BACK.store(true, Ordering::Release);
-    if let Some(ctx) = BACK_WAKE.get() {
-        ctx.request_repaint();
-    }
 }
 
 /// Android sends Back to the activity's back callback (Android 13 and up, `HoneydewActivity.onCreate`): its key event,
 /// which comes too, is then not a second press.
 pub fn back_callback() -> bool {
-    AndroidApp::sdk_version() >= 33
+    SDK_VERSION.load(Ordering::Relaxed) >= 33
 }
 
-/// The app is quitting: Back's `Exit` (Honeydew change, #147), once the app's own exit wrote what it keeps, or a start
-/// that failed. The activity finishes with its task, and the process ends with it (`HoneydewActivity.quit`): an app
-/// thread starts once per process, as winit makes one event loop per process. The window event the finish brings (its
-/// focus lost) is what ends eframe's loop once the app has closed.
+/// The app is quitting: Back's `Exit` (Honeydew change, #147), once the app's own exit wrote what it keeps. The
+/// activity finishes with its task and the process ends with it (`HoneydewActivity.quit`): the engine thread starts
+/// once per process.
 pub fn quit() {
     let quit =
         with_activity(|env, activity| env.call_method(activity, "quit", "()V", &[]).map(drop));
@@ -713,30 +732,36 @@ pub fn install_apk(path: &std::path::Path) -> Result<bool, String> {
 }
 
 /// Android gives each install an absolute, private data directory; no storage permission is needed.
+/// Kotlin passes it at `engineInit` (`Context.getFilesDir`).
 pub fn data_dir() -> Option<PathBuf> {
-    ACTIVITY
-        .lock()
+    HOST.lock()
         .ok()?
         .as_ref()?
-        .internal_data_path()
+        .data_dir
+        .clone()
         .filter(|path| path.is_absolute())
 }
 
 /// The app's external files folder (`Android/data/<package>/files`), which a computer sees over USB: the user folder
-/// (`ui::main_menu::user_dir`). No storage permission is needed either.
+/// (`ui::main_menu::user_dir`). Kotlin passes it at `engineInit` (`Context.getExternalFilesDir`).
 pub fn external_dir() -> Option<PathBuf> {
-    ACTIVITY
-        .lock()
+    HOST.lock()
         .ok()?
         .as_ref()?
-        .external_data_path()
+        .external_dir
+        .clone()
         .filter(|path| path.is_absolute())
 }
 
 /// Assets are opened separately on each reader thread, so no non-thread-safe asset handle is shared.
 pub fn asset(path: &str) -> Option<Asset> {
     let name = CString::new(path).ok()?;
-    ACTIVITY.lock().ok()?.as_ref()?.asset_manager().open(&name)
+    let ptr = HOST.lock().ok()?.as_ref()?.asset_manager;
+    let manager = std::ptr::NonNull::new(ptr as *mut ndk_sys::AAssetManager)?;
+    // SAFETY: the pointer came from AAssetManager_fromJava on the activity's
+    // AssetManager, kept alive by the activity global reference in HOST.
+    let manager = unsafe { ndk::asset::AssetManager::from_ptr(manager) };
+    manager.open(&name)
 }
 
 pub fn asset_bytes(path: &str, limit: usize) -> Option<Vec<u8>> {
@@ -749,53 +774,170 @@ pub fn asset_bytes(path: &str, limit: usize) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// Called by android-activity's NativeActivity glue, on its app thread.
+/// Kotlin starts the engine once, from `HoneydewActivity.onCreate`: hands over the
+/// activity, its files folders and asset manager, then the engine thread ticks
+/// headless. A second call (activity recreated) only refreshes the host.
 #[unsafe(no_mangle)]
-fn android_main(app: AndroidApp) {
-    crate::android_text::reset();
-    *ACTIVITY.lock().expect("activity lock") = Some(app.clone());
-    if let Some(index) = asset_bytes(
-        "content/index.json",
-        crate::content::bundle::MAX_INDEX_BYTES,
-    )
-    .and_then(|bytes| crate::content::bundle::Index::parse(&bytes))
-    {
-        crate::content::bundle::install(index);
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_engineInit(
+    mut env: jni::JNIEnv<'_>,
+    _class: jni::objects::JClass<'_>,
+    activity: jni::objects::JObject<'_>,
+    files_dir: jni::objects::JString<'_>,
+    external_dir: jni::objects::JString<'_>,
+    asset_manager: jni::objects::JObject<'_>,
+    dpi: jni::sys::jfloat,
+    sdk: jni::sys::jint,
+    width_px: jni::sys::jint,
+    height_px: jni::sys::jint,
+) {
+    DISPLAY_DPI.store(dpi.to_bits(), Ordering::Relaxed);
+    SDK_VERSION.store(sdk, Ordering::Relaxed);
+    if width_px > 0 && height_px > 0 {
+        if let Ok(mut surface) = SURFACE_PX.lock() {
+            *surface = (width_px as f32, height_px as f32);
+        }
     }
-    let options = eframe::NativeOptions {
-        android_app: Some(app),
-        viewport: egui::ViewportBuilder::default().with_app_id("dev.daijro.honeydew"),
-        ..Default::default()
+    let vm = match env.get_java_vm() {
+        Ok(vm) => vm.get_java_vm_pointer() as usize,
+        Err(error) => {
+            eprintln!("engine init: no JavaVM: {error}");
+            return;
+        }
     };
-    if let Err(err) = eframe::run_native(
-        crate::APP_NAME,
-        options,
-        Box::new(|cc| Ok(Box::new(crate::app::HoneydewApp::new(cc)))),
-    ) {
-        eprintln!("Honeydew could not start: {err}");
+    let activity_ref = match env.new_global_ref(&activity) {
+        Ok(reference) => reference,
+        Err(error) => {
+            eprintln!("engine init: activity not kept: {error}");
+            return;
+        }
+    };
+    // SAFETY: AAssetManager_fromJava on the activity's own AssetManager; the global
+    // activity reference in HOST keeps it alive for the process.
+    let asset_manager =
+        unsafe { ndk_sys::AAssetManager_fromJava(env.get_raw(), asset_manager.as_raw()) } as usize;
+    let host = EngineHost {
+        vm,
+        activity: activity_ref,
+        data_dir: text(&mut env, &files_dir).map(PathBuf::from),
+        external_dir: text(&mut env, &external_dir).map(PathBuf::from),
+        asset_manager,
+    };
+    let first = !ENGINE_STARTED.swap(true, Ordering::AcqRel);
+    if first {
+        // cpal's AAudio host reads the VM/activity from ndk-context; NativeActivity
+        // glue used to initialise it, now Kotlin's engineInit does.
+        // SAFETY: called once, with the live VM and activity pointers.
+        unsafe {
+            ndk_context::initialize_android_context(
+                vm as *mut std::ffi::c_void,
+                host.activity.as_obj().as_raw() as *mut std::ffi::c_void,
+            );
+        }
     }
-    if let Ok(mut context) = TRACK_CONTEXT.lock() {
-        *context = None;
+    match HOST.lock() {
+        Ok(mut held) => *held = Some(host),
+        Err(error) => {
+            eprintln!("engine init: host lock failed: {error}");
+            return;
+        }
     }
-    quit();
-    crate::android_text::reset();
-    *ACTIVITY.lock().expect("activity lock") = None;
+    if first {
+        crate::android_text::reset();
+        if let Some(index) = asset_bytes(
+            "content/index.json",
+            crate::content::bundle::MAX_INDEX_BYTES,
+        )
+        .and_then(|bytes| crate::content::bundle::Index::parse(&bytes))
+        {
+            crate::content::bundle::install(index);
+        }
+        let spawned = std::thread::Builder::new()
+            .name("strewberry-engine".into())
+            .spawn(engine_loop);
+        if let Err(error) = spawned {
+            eprintln!("engine thread not started: {error}");
+        }
+    }
 }
 
-/// [`with_activity`] for a call that blocks (a download): the activity lock is not held through it, and a global
-/// reference keeps the activity object alive.
+/// The surface changed size/density (rotation, fold): the engine's metrics follow.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_engineResize(
+    _env: jni::JNIEnv<'_>,
+    _class: jni::objects::JClass<'_>,
+    dpi: jni::sys::jfloat,
+    width_px: jni::sys::jint,
+    height_px: jni::sys::jint,
+) {
+    DISPLAY_DPI.store(dpi.to_bits(), Ordering::Relaxed);
+    if width_px > 0 && height_px > 0 {
+        if let Ok(mut surface) = SURFACE_PX.lock() {
+            *surface = (width_px as f32, height_px as f32);
+        }
+    }
+}
+
+/// Kotlin lifecycle: 0 = resumed (foreground), 1 = paused (background; `onLeaving`
+/// already wrote what the song keeps). The engine ticks slowly while paused so
+/// autosave/export still finish, and at display rate in the foreground.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_daijro_honeydew_HoneydewActivity_engineLifecycle(
+    _env: jni::JNIEnv<'_>,
+    _class: jni::objects::JClass<'_>,
+    state: jni::sys::jint,
+) {
+    ENGINE_PAUSED.store(state != 0, Ordering::Release);
+}
+
+/// The headless engine loop: tick the app (audio, actions, snapshot, autosave,
+/// export) without drawing any egui view. Gemini's Compose UI polls the snapshot.
+fn engine_loop() {
+    let ctx = egui::Context::default();
+    let mut app = crate::app::HoneydewApp::new_headless(&ctx);
+    let started = std::time::Instant::now();
+    loop {
+        let paused = ENGINE_PAUSED.load(Ordering::Acquire);
+        let (width_px, height_px) = SURFACE_PX.lock().map(|s| *s).unwrap_or((1080.0, 2400.0));
+        let dpi = display_dpi();
+        let ppp = if dpi > 0.0 { dpi / 160.0 } else { 1.0 };
+        let mut raw = egui::RawInput {
+            time: Some(started.elapsed().as_secs_f64()),
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(width_px / ppp, height_px / ppp),
+            )),
+            focused: !paused,
+            ..Default::default()
+        };
+        raw.viewports
+            .entry(egui::ViewportId::ROOT)
+            .or_default()
+            .native_pixels_per_point = Some(ppp);
+        let _ = ctx.run(raw, |ctx| app.tick(ctx));
+        std::thread::sleep(std::time::Duration::from_millis(if paused {
+            200
+        } else {
+            16
+        }));
+    }
+}
+
+/// [`with_activity`] for a call that blocks (a download): the host lock is not held
+/// through it, and a global reference keeps the activity object alive.
 fn with_activity_unlocked(
     f: impl FnOnce(&mut jni::JNIEnv<'_>, &jni::objects::JObject<'_>) -> jni::errors::Result<()>,
 ) -> Result<(), String> {
     let (vm, activity) = {
-        let held = ACTIVITY.lock().map_err(|err| err.to_string())?;
-        let app = held.as_ref().ok_or("No Android Activity")?;
-        // SAFETY: as in `with_activity`, while the lock is held.
-        let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }
+        let held = HOST.lock().map_err(|err| err.to_string())?;
+        let host = held.as_ref().ok_or("No Android Activity")?;
+        // SAFETY: the VM pointer came from JNIEnv::get_java_vm at engineInit and
+        // lives for the process.
+        let vm = unsafe { jni::JavaVM::from_raw(host.vm as *mut jni::sys::JavaVM) }
             .map_err(|err| err.to_string())?;
-        let object = unsafe { jni::objects::JObject::from_raw(app.activity_as_ptr().cast()) };
         let env = vm.attach_current_thread().map_err(|err| err.to_string())?;
-        let global = env.new_global_ref(&object).map_err(|err| err.to_string())?;
+        let global = env
+            .new_global_ref(host.activity.as_obj())
+            .map_err(|err| err.to_string())?;
         drop(env);
         (vm, global)
     };
@@ -807,18 +949,17 @@ fn with_activity_unlocked(
     result
 }
 
-/// Runs a JNI call while the matching Activity remains alive.
+/// Runs a JNI call on the activity Kotlin handed the engine.
 pub fn with_activity(
     f: impl FnOnce(&mut jni::JNIEnv<'_>, &jni::objects::JObject<'_>) -> jni::errors::Result<()>,
 ) -> Result<(), String> {
-    let activity = ACTIVITY.lock().map_err(|err| err.to_string())?;
-    let app = activity.as_ref().ok_or("No Android Activity")?;
-    // SAFETY: AndroidApp keeps the VM and this unowned global reference alive for the call.
-    let vm =
-        unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) }.map_err(|err| err.to_string())?;
-    let object = unsafe { jni::objects::JObject::from_raw(app.activity_as_ptr().cast()) };
+    let held = HOST.lock().map_err(|err| err.to_string())?;
+    let host = held.as_ref().ok_or("No Android Activity")?;
+    // SAFETY: as in `with_activity_unlocked`; the host lock is held for the call.
+    let vm = unsafe { jni::JavaVM::from_raw(host.vm as *mut jni::sys::JavaVM) }
+        .map_err(|err| err.to_string())?;
     let mut env = vm.attach_current_thread().map_err(|err| err.to_string())?;
-    let result = f(&mut env, &object).map_err(|err| err.to_string());
+    let result = f(&mut env, host.activity.as_obj()).map_err(|err| err.to_string());
     if result.is_err() {
         let _ = env.exception_clear();
     }

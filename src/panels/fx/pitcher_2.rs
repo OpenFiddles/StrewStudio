@@ -583,11 +583,7 @@ mod tests {
         let pitch = Pitch::default().step(0.0, (220.0, 207.6523), |c| note_bar(row, c, ppp).left());
         let shapes = |notes: &[f32]| {
             let out = egui::Context::default().run(Default::default(), |ctx| {
-                let ui = Ui::new(
-                    ctx.clone(),
-                    egui::Id::new("row"),
-                    Default::default(),
-                );
+                let ui = Ui::new(ctx.clone(), egui::Id::new("row"), Default::default());
                 pitch_marks(ui.painter(), row, ppp, notes, &pitch, Color32::RED);
             });
             (out.shapes.into_iter())

@@ -12,9 +12,7 @@
 //!   move by place, and `open` (Enter) taps the focused button: it edits as a press does, and the chord sounds until
 //!   Enter is let go or the focus moves off the button.
 
-use egui::{
-    self, Align2, Id, PointerButton, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
-};
+use egui::{self, Align2, Id, PointerButton, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::song::chords::Chord;
@@ -225,9 +223,7 @@ mod tests {
     use super::*;
     use crate::metrics::DEFAULT_UI_SCALE;
     use crate::ui::offscreen::Offscreen;
-    use egui::{
-        Color32, Event, Key, Modifiers, PointerButton, Pos2, Shape, epaint::ClippedShape,
-    };
+    use egui::{Color32, Event, Key, Modifiers, PointerButton, Pos2, Shape, epaint::ClippedShape};
 
     fn metrics(ppp: f32) -> Metrics {
         Metrics::from_pixels_per_point(ppp, DEFAULT_UI_SCALE)

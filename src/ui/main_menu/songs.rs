@@ -87,9 +87,7 @@ use std::path::{Path, PathBuf};
 
 use egui::text::{CCursor, CCursorRange};
 use egui::text_edit::TextEditState;
-use egui::{
-    Align2, Context, Id, Key, PointerButton, Pos2, Rect, Sense, TextEdit, Ui, pos2, vec2,
-};
+use egui::{Align2, Context, Id, Key, PointerButton, Pos2, Rect, Sense, TextEdit, Ui, pos2, vec2};
 
 use super::file_ops::{FILE_MANAGER, FileActions, MenuState, Moved, Opt, Step, options_menu};
 use super::library::{BIN_DAYS, RECENTLY_DELETED, SONGS_FOLDER, SongEntry, SongLibrary};

@@ -83,9 +83,13 @@ egui = { version = "0.33.3", features = ["accesskit", "default_fonts"] }
 # No eframe on Android: Gemini's Compose UI is the only UI, the Rust engine runs headless
 # behind a JNI API (src/android.rs). egui types remain inside the engine for now.
 egui = { version = "0.33.3", default-features = false, features = ["default_fonts"] }
-# The activity handle supplies the private data path and reads bundled sound packs from APK assets.
-android-activity = { version = "0.6.1", features = ["native-activity"] }
-# Already used by CPAL; connects Android's standard text editor to egui fields.
+# APK assets and the AAudio input stream, directly (no android-activity glue).
+ndk = { version = "0.9", default-features = false, features = ["audio"] }
+ndk-sys = "0.6"
+# cpal's AAudio host reads the VM/activity from here; engineInit initialises it
+# (NativeActivity glue used to).
+ndk-context = "0.1"
+# The engine/Kotlin JNI API (src/android.rs).
 jni = "0.21.1"
 # The rack workers' priority (`audio_engine::parallel`). Already in the tree (CPAL).
 libc = "0.2"

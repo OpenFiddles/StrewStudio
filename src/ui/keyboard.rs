@@ -623,9 +623,7 @@ mod tests {
     use crate::metrics::{DEFAULT_UI_SCALE, Metrics};
     use crate::song::scales::SCALE_MASKS;
     use crate::theme::theme_by_id;
-    use egui::{
-        Event, PointerButton, RawInput, TouchDeviceId, TouchId, TouchPhase, pos2, vec2,
-    };
+    use egui::{Event, PointerButton, RawInput, TouchDeviceId, TouchId, TouchPhase, pos2, vec2};
     use std::time::Duration;
 
     const U: f32 = 32.0;

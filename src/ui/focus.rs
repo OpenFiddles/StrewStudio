@@ -404,8 +404,7 @@ pub fn interact(ui: &Ui, rect: Rect, id: Id, sense: Sense) -> Response {
     let mut response = ui.interact(rect, id, sense);
     if sense.senses_click() && ui.is_enabled() {
         if response.hovered() {
-            ui.ctx()
-                .set_cursor_icon(egui::CursorIcon::PointingHand);
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
         register(ui, id, rect, Kind::Button);
         if activated(ui.ctx(), id) {

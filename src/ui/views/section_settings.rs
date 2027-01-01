@@ -3,9 +3,7 @@
 //! `Section Color` caption with `Color` in the picked colour, the channel colour slider (the hue) and `Delete`. The
 //! playlist ruler's `Section…` and a tap on a section's name there open it.
 
-use egui::{
-    self, Align, Align2, Area, Id, Key, Margin, Order, Rect, Sense, TextEdit, pos2, vec2,
-};
+use egui::{self, Align, Align2, Area, Id, Key, Margin, Order, Rect, Sense, TextEdit, pos2, vec2};
 
 use super::{AppCtx, Nav, Overlay};
 use crate::metrics::FontSize;

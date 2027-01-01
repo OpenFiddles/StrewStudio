@@ -2,9 +2,7 @@ use std::cell::Cell;
 use std::io;
 
 use egui::epaint::ClippedShape;
-use egui::{
-    self, Color32, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2,
-};
+use egui::{self, Color32, Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2};
 
 use super::*;
 use crate::metrics::{DEFAULT_UI_SCALE, FontSize, Metrics};

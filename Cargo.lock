@@ -1948,7 +1948,6 @@ checksum = "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df"
 name = "honeydew"
 version = "0.5.7"
 dependencies = [
- "android-activity",
  "block2 0.5.1",
  "citrus",
  "crc32fast",
@@ -1979,6 +1978,9 @@ dependencies = [
  "libc",
  "midir",
  "miniz_oxide 0.9.1",
+ "ndk",
+ "ndk-context",
+ "ndk-sys",
  "objc2 0.5.3",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",

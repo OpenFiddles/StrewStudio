@@ -1,9 +1,7 @@
 //! Small round buttons, the shared close X and the captioned transport button. Callers draw the content (icon, glyph
 //! or text) into the returned response's rect. Every interactive widget takes an explicit [`Id`].
 
-use egui::{
-    self, Align2, Color32, FontId, Id, Pos2, Rect, Response, Sense, Stroke, Vec2, vec2,
-};
+use egui::{self, Align2, Color32, FontId, Id, Pos2, Rect, Response, Sense, Stroke, Vec2, vec2};
 
 use crate::metrics::{FontSize, Metrics};
 use crate::theme::ThemeColors;

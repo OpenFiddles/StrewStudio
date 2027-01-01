@@ -2,7 +2,6 @@ package dev.daijro.honeydew;
 
 import android.Manifest;
 import android.app.AlertDialog;
-import android.app.NativeActivity;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -44,42 +43,31 @@ import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.LifecycleRegistry;
-import androidx.lifecycle.ViewTreeLifecycleOwner;
-import androidx.savedstate.SavedStateRegistry;
-import androidx.savedstate.SavedStateRegistryController;
-import androidx.savedstate.SavedStateRegistryOwner;
-import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.compose.ui.platform.ComposeView;
 
-// NativeActivity is not a ComponentActivity, so it provides no LifecycleOwner or
-// SavedStateRegistryOwner. The Compose Material screen (MaterialTrackScreen) needs both:
-// without them ComposeView throws "ViewTreeLifecycleOwner not found" on attach and the app
-// dies instantly at launch. This activity owns them itself and forwards its lifecycle.
-public final class HoneydewActivity extends NativeActivity
-        implements LifecycleOwner, SavedStateRegistryOwner {
+// Strewberry Studio's Android host: a ComponentActivity showing Gemini's Material 3
+// Compose UI (MaterialTrackScreen.kt) and nothing else. There is no eframe, no
+// NativeActivity and no egui view underneath: the Rust engine runs headless on its
+// own thread and talks to this activity through the JNI API below (engineInit /
+// engineSnapshot / engineAction / engineLifecycle, plus the callbacks the engine
+// calls back into: pickers, mic, audio focus, share, download, install, quit).
+public final class HoneydewActivity extends ComponentActivity {
     static { System.loadLibrary("honeydew"); }
-
-    private final LifecycleRegistry lifecycleRegistry = new LifecycleRegistry(this);
-    private final SavedStateRegistryController savedStateController =
-            SavedStateRegistryController.create(this);
-
-    @Override
-    public Lifecycle getLifecycle() {
-        return lifecycleRegistry;
-    }
-
-    @Override
-    public SavedStateRegistry getSavedStateRegistry() {
-        return savedStateController.getSavedStateRegistry();
-    }
 
     private AlertDialog editorDialog;
     private long activeRequestId;
 
     private static native void onTextResult(long requestId, String text, boolean accepted);
-    private static native void onDisplayDpi(float dpi);
+    // Starts the headless Rust engine once (later calls only refresh the host):
+    // files folders, asset manager, density, SDK level and surface size.
+    private static native void engineInit(HoneydewActivity activity, String filesDir,
+            String externalDir, android.content.res.AssetManager assets, float dpi, int sdk,
+            int widthPx, int heightPx);
+    private static native void engineResize(float dpi, int widthPx, int heightPx);
+    // 0 = resumed, 1 = paused.
+    private static native void engineLifecycle(int state);
     private static native void onDocumentPicked(String path, String error);
     private static native void onFolderPicked(String files, String error);
     private static native void onFilesCopied(String error);
@@ -89,8 +77,8 @@ public final class HoneydewActivity extends NativeActivity
     private static native void onLeaving();
     private static native void onBack();
     private static native void onLibraryFolderPicked(String path, String error);
-    public static native String trackSnapshot();
-    public static native boolean submitTrackAction(String action);
+    public static native String engineSnapshot();
+    public static native boolean engineAction(String action);
 
     private static final int OPEN_DOCUMENT = 1;
     private static final int OPEN_FOLDER = 2;
@@ -117,23 +105,28 @@ public final class HoneydewActivity extends NativeActivity
 
     @Override
     protected void onCreate(Bundle state) {
-        savedStateController.performRestore(state);
-        // Publish physical density before NativeActivity starts the Rust app thread.
-        onDisplayDpi(getResources().getDisplayMetrics().xdpi);
         super.onCreate(state);
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE);
-        ViewTreeLifecycleOwner.set(getWindow().getDecorView(), this);
-        ViewTreeSavedStateRegistryOwner.set(getWindow().getDecorView(), this);
-        MaterialTrackScreenKt.installMaterialTrackScreen(this);
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        File external = getExternalFilesDir(null);
+        engineInit(this, getFilesDir().getAbsolutePath(),
+                external == null ? null : external.getAbsolutePath(), getAssets(),
+                metrics.xdpi, Build.VERSION.SDK_INT, metrics.widthPixels, metrics.heightPixels);
+        ComposeView compose = new ComposeView(this);
+        compose.setContent((composer, unused) -> {
+            MaterialTrackScreenKt.StrewberryStudio(composer, 0);
+            return kotlin.Unit.INSTANCE;
+        });
+        setContentView(compose);
         hideSystemBars();
         getSystemService(AudioManager.class).registerAudioDeviceCallback(outputs, null);
-        // Back goes to the app (Android 13 and up; older ones send it as a key): it closes the topmost message, popup
-        // or panel, and with none open it asks "Exit Honeydew?" (#147; see quit). Without it Android 16 left the app
-        // with a message open.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, HoneydewActivity::onBack);
-        }
+        // Back goes to the engine: it closes the topmost message/dialog, and with none
+        // open it asks "Exit Honeydew?" (#147; see quit), answered in the Compose UI.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                onBack();
+            }
+        });
     }
 
     // Wired, USB or Bluetooth headphones. A Bluetooth headset's own mic needs a call link (SCO), so recording keeps
@@ -221,21 +214,9 @@ public final class HoneydewActivity extends NativeActivity
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START);
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);
-    }
-
-    @Override
-    protected void onSaveInstanceState(Bundle outState) {
-        super.onSaveInstanceState(outState);
-        savedStateController.performSave(outState);
+        engineLifecycle(0);
     }
 
     // Leaving the screen ends a take too: Android gives an app in the background silence for its microphone. Before
@@ -244,15 +225,9 @@ public final class HoneydewActivity extends NativeActivity
     protected void onPause() {
         // Once quitting, the app thread has ended and wrote what it keeps: no frame would answer.
         if (!quitting) onLeaving();
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);
+        engineLifecycle(1);
         super.onPause();
         onInterrupted();
-    }
-
-    @Override
-    protected void onStop() {
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP);
-        super.onStop();
     }
 
     // Immersive: the status and navigation bars stay hidden, so an edge touch can't press them; a swipe from the edge
@@ -283,7 +258,8 @@ public final class HoneydewActivity extends NativeActivity
     @Override
     public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
-        onDisplayDpi(getResources().getDisplayMetrics().xdpi);
+        android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+        engineResize(metrics.xdpi, metrics.widthPixels, metrics.heightPixels);
     }
 
     // PR #87: the native side asks for an orientation (Settings' "Screen orientation") from its own thread; the window
@@ -295,7 +271,7 @@ public final class HoneydewActivity extends NativeActivity
         });
     }
 
-    // NativeActivity's key events do not carry complete IME composition or pasted text.
+    // The engine's standard text editor dialog (egui fields; unreachable from the Compose UI for now).
     public void editText(long requestId, String text, boolean multiline) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) {
@@ -673,11 +649,9 @@ public final class HoneydewActivity extends NativeActivity
         return name == null ? "" : name.replace('/', '_').replace('\\', '_').replace('\0', '_');
     }
 
-    // Exit (#147, Rust `android::quit`): the app closed (Back's "Exit Honeydew?", after the song's autosave) or failed to
-    // start, so the activity finishes with its task, and the process ends once it is destroyed: the app thread starts
-    // once per process (winit makes one event loop per process), so a cached process could not start the app again.
-    // The focus the finish takes away ends the app thread's loop; should it not, the process ends 3 s later anyway,
-    // as everything is written.
+    // Exit (#147, Rust `android::quit`): the app closed (Back's "Exit Honeydew?", after the song's autosave), so the
+    // activity finishes with its task and the process ends once it is destroyed: the engine thread starts once per
+    // process, so a cached process could not start the engine again. The process ends 3 s later anyway.
     public void quit() {
         quitting = true;
         runOnUiThread(this::finishAndRemoveTask);
@@ -696,9 +670,7 @@ public final class HoneydewActivity extends NativeActivity
     protected void onDestroy() {
         if (editorDialog != null) editorDialog.dismiss();
         getSystemService(AudioManager.class).unregisterAudioDeviceCallback(outputs);
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
         super.onDestroy();
-        onDisplayDpi(0);
         if (quitting) System.exit(0);
     }
 }

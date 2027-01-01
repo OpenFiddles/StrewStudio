@@ -1568,9 +1568,8 @@ impl ProjectFiles {
         // A project file dropped on the window opens as a picked one does (asking first with unsaved changes), once
         // no dialog or message is open (Playground drops a file it opens a moment after the page loads). Audio files
         // dropped are the playlist's (`ui::file_drag`).
-        let project = |f: &&egui::DroppedFile| {
-            is_project(f.path.as_deref().unwrap_or(Path::new(&f.name)))
-        };
+        let project =
+            |f: &&egui::DroppedFile| is_project(f.path.as_deref().unwrap_or(Path::new(&f.name)));
         if let Some(file) = ctx.input(|i| i.raw.dropped_files.iter().find(project).cloned()) {
             self.drop_waiting = Some(file);
         }

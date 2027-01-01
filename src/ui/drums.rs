@@ -13,9 +13,7 @@
 
 use std::collections::HashMap;
 
-use egui::{
-    Align2, Color32, Id, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2,
-};
+use egui::{Align2, Color32, Id, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use honeydew_audio::sample_edit::speed_semitones;
 
 use crate::icons::IconId;

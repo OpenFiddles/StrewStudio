@@ -1288,19 +1288,13 @@ mod tests {
         let at = rig.rect_of(17).center();
         rig.frame(vec![egui::Event::PointerMoved(at)]);
         rig.press(at, egui::PointerButton::Primary, true);
-        rig.frame(vec![egui::Event::PointerMoved(
-            at - vec2(0.0, 200.0),
-        )]);
+        rig.frame(vec![egui::Event::PointerMoved(at - vec2(0.0, 200.0))]);
         assert_eq!(rig.changed, [14, 15]);
         assert_eq!(
             (rig.module.params[14], rig.module.params[15]),
             (r(12), 8.0 / 12.0)
         );
-        rig.press(
-            at - vec2(0.0, 200.0),
-            egui::PointerButton::Primary,
-            false,
-        );
+        rig.press(at - vec2(0.0, 200.0), egui::PointerButton::Primary, false);
     }
 
     #[test]

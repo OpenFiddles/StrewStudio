@@ -430,8 +430,7 @@ mod tests {
                 );
             }
             // #2 spans 0.5 … 10.7 U: `-inf.` centred on its left edge, `12` on its right, past it.
-            let at =
-                |t: &&&egui::epaint::TextShape| t.galley.rect.translate(t.pos.to_vec2());
+            let at = |t: &&&egui::epaint::TextShape| t.galley.rect.translate(t.pos.to_vec2());
             let (inf, twelve) = (at(&texts.first().unwrap()), at(&texts.last().unwrap()));
             assert!((inf.center().x - 0.5 * U).abs() < 0.5, "ppp {ppp}: {inf:?}");
             assert!(

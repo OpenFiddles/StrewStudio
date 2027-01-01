@@ -5,29 +5,24 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.daijro.honeydew.data.EngineBridge
 import dev.daijro.honeydew.data.TrackSnapshot
 import dev.daijro.honeydew.ui.components.StudioEmptyState
 import dev.daijro.honeydew.ui.components.StudioIcons
-import org.json.JSONObject
 
 @Composable
 fun EditorScreen(
@@ -127,19 +122,7 @@ fun EditorScreen(
             else -> StudioEmptyState(
                 icon = StudioIcons.OpenLegacy,
                 title = "${track.name} editor",
-                subtitle = "This track type uses the full desktop editor view.",
-                action = {
-                    OutlinedButton(
-                        onClick = {
-                            EngineBridge.send(JSONObject().put("type", "showLegacy"), onError)
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(StudioIcons.OpenLegacy, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Open specialist editor")
-                    }
-                },
+                subtitle = "This track type does not have a Gemini editor yet.",
                 modifier = Modifier.fillMaxSize(),
             )
         }

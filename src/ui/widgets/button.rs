@@ -14,9 +14,7 @@
 //! the rect ([`Button::icon_scale`] is the factor, 1 normally), cut back so the icon never leaves its area, and on a
 //! round button never leaves the disc.
 
-use egui::{
-    Align2, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo, WidgetType,
-};
+use egui::{Align2, Color32, Id, Pos2, Rect, Response, Sense, Ui, Vec2, WidgetInfo, WidgetType};
 
 use super::{ParamMenu, context_menu, hovered, primary_down_on};
 use crate::icons::{IconId, draw_icon, icon_edge};

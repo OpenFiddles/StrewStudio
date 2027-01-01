@@ -1,9 +1,5 @@
 package dev.daijro.honeydew
 
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,11 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,12 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import dev.daijro.honeydew.data.EngineBridge
 import dev.daijro.honeydew.data.TrackSnapshot
-import dev.daijro.honeydew.ui.components.LegacyRestorePill
 import dev.daijro.honeydew.ui.components.StudioDestination
 import dev.daijro.honeydew.ui.components.StudioEmptyState
 import dev.daijro.honeydew.ui.components.StudioErrorBanner
@@ -59,84 +56,23 @@ import kotlinx.coroutines.delay
 import org.json.JSONException
 import org.json.JSONObject
 
-fun installMaterialTrackScreen(activity: HoneydewActivity) {
-    val host = FrameLayout(activity)
-    var legacyVisible by mutableStateOf(false)
-    lateinit var studioView: ComposeView
-    lateinit var restoreView: ComposeView
-
-    fun applyLegacyVisibility(showLegacy: Boolean) {
-        legacyVisible = showLegacy
-        studioView.visibility = if (showLegacy) View.GONE else View.VISIBLE
-        restoreView.visibility = if (showLegacy) View.VISIBLE else View.GONE
+/**
+ * Strewberry Studio's only UI: Gemini's Material 3 Compose screens, talking to the
+ * headless Rust engine through [HoneydewActivity.engineSnapshot] / engine actions.
+ * There is no eframe/egui view underneath and no legacy UI to fall back to.
+ */
+@Composable
+fun StrewberryStudio() {
+    StudioTheme {
+        StudioRoot()
     }
-
-    studioView = ComposeView(activity).apply {
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-        setContent {
-            StudioTheme {
-                StudioRoot(
-                    activity = activity,
-                    onLegacyChanged = ::applyLegacyVisibility,
-                )
-            }
-        }
-    }
-
-    restoreView = ComposeView(activity).apply {
-        visibility = View.GONE
-        setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-        setContent {
-            StudioTheme {
-                Box(
-                    modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(12.dp),
-                ) {
-                    LegacyRestorePill(
-                        onRestore = {
-                            EngineBridge.send(JSONObject().put("type", "showMaterial")) {}
-                            applyLegacyVisibility(false)
-                        },
-                    )
-                }
-            }
-        }
-    }
-
-    host.addView(
-        studioView,
-        FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT,
-        ),
-    )
-    host.addView(
-        restoreView,
-        FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.END,
-        ),
-    )
-    activity.addContentView(
-        host,
-        ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT,
-        ),
-    )
 }
 
 @Composable
-private fun StudioRoot(
-    activity: HoneydewActivity,
-    onLegacyChanged: (Boolean) -> Unit,
-) {
+private fun StudioRoot() {
     var snapshot by remember { mutableStateOf<TrackSnapshot?>(null) }
     var readError by remember { mutableStateOf<String?>(null) }
     var actionError by remember { mutableStateOf<String?>(null) }
-    var legacyVisible by remember { mutableStateOf(false) }
 
     var destination by remember { mutableStateOf(StudioDestination.TRACKS) }
     var selectedTrackIndex by remember { mutableIntStateOf(0) }
@@ -145,9 +81,9 @@ private fun StudioRoot(
     var pixelsPerBeat by remember { mutableFloatStateOf(28f) }
     var showTempoDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(activity) {
+    LaunchedEffect(Unit) {
         while (true) {
-            val json = HoneydewActivity.trackSnapshot()
+            val json = HoneydewActivity.engineSnapshot()
             if (json == null || json == "null") {
                 snapshot = null
                 readError = null
@@ -156,10 +92,6 @@ private fun StudioRoot(
                     val parsed = TrackSnapshot.parse(json)
                     snapshot = parsed
                     readError = null
-                    if (legacyVisible != parsed.legacyUi) {
-                        legacyVisible = parsed.legacyUi
-                        onLegacyChanged(parsed.legacyUi)
-                    }
                 } catch (error: JSONException) {
                     readError = error.message ?: "The audio engine snapshot could not be read."
                 }
@@ -167,8 +99,6 @@ private fun StudioRoot(
             delay(100)
         }
     }
-
-    if (legacyVisible) return
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -204,9 +134,22 @@ private fun StudioRoot(
                         song = snapshot,
                         destination = destination,
                         showTrackActions = destination == StudioDestination.TRACKS,
-                        showLegacyAction = true,
                         onError = { actionError = it },
                     )
+
+                    snapshot?.flash?.let { flash ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.inverseSurface,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = flash,
+                                color = MaterialTheme.colorScheme.inverseOnSurface,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            )
+                        }
+                    }
 
                     StudioErrorBanner(
                         message = readError ?: actionError,
@@ -355,6 +298,99 @@ private fun StudioRoot(
                 },
             )
         }
+    }
+
+    // Engine questions (exit, unsaved changes, save errors): the Rust engine waits
+    // for this answer; there is no egui message overlay behind the Compose UI.
+    snapshot?.message?.let { message ->
+        AlertDialog(
+            onDismissRequest = {
+                EngineBridge.send(
+                    JSONObject().put("type", "answerMessage").put("choice", "no"),
+                ) { actionError = it }
+            },
+            text = { Text(message.lines.joinToString("\n")) },
+            confirmButton = {
+                if (message.confirmYes != null) {
+                    TextButton(onClick = {
+                        EngineBridge.send(
+                            JSONObject().put("type", "answerMessage").put("choice", "yes"),
+                        ) { actionError = it }
+                    }) { Text(message.confirmYes) }
+                } else {
+                    TextButton(onClick = {
+                        EngineBridge.send(
+                            JSONObject().put("type", "answerMessage").put("choice", "yes"),
+                        ) { actionError = it }
+                    }) { Text("OK") }
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (message.extra != null) {
+                        TextButton(onClick = {
+                            EngineBridge.send(
+                                JSONObject().put("type", "answerMessage").put("choice", "extra"),
+                            ) { actionError = it }
+                        }) { Text(message.extra) }
+                    }
+                    if (message.confirmNo != null) {
+                        TextButton(onClick = {
+                            EngineBridge.send(
+                                JSONObject().put("type", "answerMessage").put("choice", "no"),
+                            ) { actionError = it }
+                        }) { Text(message.confirmNo) }
+                    }
+                }
+            },
+        )
+    }
+
+    // The engine's Save dialog (untitled song / Save New), as a Compose dialog.
+    snapshot?.saveDialogName?.let { proposed ->
+        var name by remember(proposed) { mutableStateOf(proposed) }
+        AlertDialog(
+            onDismissRequest = {
+                EngineBridge.send(JSONObject().put("type", "cancelSave")) { actionError = it }
+            },
+            title = { Text("Save song") },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("File name") },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    EngineBridge.send(
+                        JSONObject().put("type", "confirmSave").put("name", name),
+                    ) { actionError = it }
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    EngineBridge.send(JSONObject().put("type", "cancelSave")) { actionError = it }
+                }) { Text("Cancel") }
+            },
+        )
+    }
+
+    snapshot?.busyTitle?.let { title ->
+        AlertDialog(
+            onDismissRequest = {},
+            text = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    Text(title)
+                }
+            },
+            confirmButton = {},
+        )
     }
 }
 

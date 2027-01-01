@@ -17,9 +17,7 @@
 
 use std::sync::Arc;
 
-use egui::{
-    self, Align2, Area, Color32, Galley, Id, LayerId, Order, Rect, Sense, pos2, vec2,
-};
+use egui::{self, Align2, Area, Color32, Galley, Id, LayerId, Order, Rect, Sense, pos2, vec2};
 
 use super::{AppCtx, Nav};
 use crate::metrics::FontSize;
