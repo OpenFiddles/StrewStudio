@@ -29,12 +29,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.SmallTopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -61,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.view.Gravity
@@ -180,7 +179,7 @@ private fun TrackScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            SmallTopAppBar(
+            TopAppBar(
                 title = {
                     Column {
                         Text(
@@ -1261,6 +1260,7 @@ private fun PianoRollScreen(
     }
 }
 
+@Composable
 private fun Ruler(song: TrackSnapshot, scrollBeats: Float, pixelsPerBeat: Float) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     val background = MaterialTheme.colorScheme.surface
@@ -1365,8 +1365,8 @@ private fun TrackRow(
             }
             for (clip in track.clips) {
                 val leftBeat = clip.startTick / TICKS_PER_BEAT
-                val left = (leftBeat - scrollBeats) * beatWidth
-                val width = (clip.visibleTicks / TICKS_PER_BEAT * beatWidth).coerceAtLeast(8f)
+                val left = ((leftBeat - scrollBeats.toDouble()) * beatWidth).toFloat()
+                val width = (clip.visibleTicks / TICKS_PER_BEAT * beatWidth.toDouble()).toFloat().coerceAtLeast(8f)
                 if (left + width < 0f || left > size.width) continue
                 drawRoundRect(
                     color = clipColor,
@@ -1375,8 +1375,8 @@ private fun TrackRow(
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(8.dp.toPx()),
                 )
                 for (note in clip.notes) {
-                    val x = left + note.pos / TICKS_PER_BEAT * beatWidth
-                    val noteWidth = (note.lengthTicks / TICKS_PER_BEAT * beatWidth).coerceAtLeast(2f)
+                    val x = left + (note.pos / TICKS_PER_BEAT * beatWidth.toDouble()).toFloat()
+                    val noteWidth = (note.lengthTicks / TICKS_PER_BEAT * beatWidth.toDouble()).toFloat().coerceAtLeast(2f)
                     val rowHeight = (size.height - 20.dp.toPx()) / 48f
                     val y = size.height - 10.dp.toPx() - (note.key.coerceIn(36, 84) - 36) * rowHeight
                     drawRoundRect(
@@ -1387,7 +1387,7 @@ private fun TrackRow(
                     )
                 }
             }
-            val playheadX = (song.tick / TICKS_PER_BEAT - scrollBeats) * beatWidth
+            val playheadX = ((song.tick / TICKS_PER_BEAT - scrollBeats.toDouble()) * beatWidth).toFloat()
             if (playheadX in 0f..size.width) {
                 drawLine(playheadColor, Offset(playheadX, 0f), Offset(playheadX, size.height), 2.dp.toPx())
             }
