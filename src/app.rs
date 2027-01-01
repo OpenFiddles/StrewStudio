@@ -2506,6 +2506,72 @@ impl HoneydewApp {
                     clip.fit_loop(self.song.time_sig.bar_beats());
                     self.song_edited(SongEdit::Final, self.audio.tick());
                 }
+                "setAudioClip" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                    ) else {
+                        eprintln!("Android audio-clip action had invalid coordinates");
+                        continue;
+                    };
+                    let visible_length_field = parsed.get("visibleLengthBeats");
+                    let visible_length = visible_length_field
+                        .and_then(serde_json::Value::as_f64)
+                        .filter(|length| length.is_finite() && (0.25..=65_536.0).contains(length));
+                    let reverse_field = parsed.get("reverse");
+                    let reverse = reverse_field.and_then(serde_json::Value::as_bool);
+                    if (visible_length_field.is_some() && visible_length.is_none())
+                        || (reverse_field.is_some() && reverse.is_none())
+                    {
+                        eprintln!("Android audio-clip action had invalid values");
+                        continue;
+                    }
+                    if visible_length.is_none() && reverse.is_none() {
+                        eprintln!("Android audio-clip action had no valid changes");
+                        continue;
+                    }
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android audio-clip action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Audio)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!("Android audio-clip action referenced a missing audio clip");
+                        continue;
+                    };
+                    if reverse.is_some() && clip.file.sample.is_none() {
+                        eprintln!("Android audio-clip action targeted a clip without a sample");
+                        continue;
+                    }
+                    if let Some(length) = visible_length {
+                        clip.visible_len_beats = length;
+                    }
+                    if let (Some(reverse), Some(sample)) =
+                        (reverse, clip.file.sample.as_deref_mut())
+                    {
+                        sample.file.reverse = reverse;
+                    }
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
                 "save" => self.files.save(&self.song),
                 "saveAs" => self.files.save_as(&self.song),
                 "open" => {
@@ -2630,6 +2696,16 @@ impl HoneydewApp {
                                 } else {
                                     0
                                 },
+                                "sampleName": clip.file.sample.as_deref().map_or("", |sample| {
+                                    sample.name.as_str()
+                                }),
+                                "sourceLengthBeats": clip.file.source_len_beats,
+                                "visibleLengthBeats": clip.visible_len_beats,
+                                "reverse": clip
+                                    .file
+                                    .sample
+                                    .as_deref()
+                                    .is_some_and(|sample| sample.file.reverse),
                                 "notes": notes.collect::<Vec<_>>(),
                                 "drumHits": drum_hits.collect::<Vec<_>>(),
                                 "automationPoints": automation_points.collect::<Vec<_>>(),

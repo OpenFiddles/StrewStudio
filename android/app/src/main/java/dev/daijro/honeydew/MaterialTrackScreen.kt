@@ -502,6 +502,7 @@ private fun EditorScreen(
         "notes" -> PianoRollScreen(activity, song, selectedClip, onError)
         "drums" -> DrumPatternScreen(activity, song, selectedClip, onError)
         "automation" -> AutomationEditorScreen(activity, selectedClip, track, onError)
+        "audio" -> AudioClipEditorScreen(activity, selectedClip, track, onError)
         null -> Column(
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -676,6 +677,82 @@ private fun sendAutomationUpdate(
             .put("value", value),
         onError,
     )
+}
+
+@Composable
+private fun AudioClipEditorScreen(
+    activity: HoneydewActivity,
+    selectedClip: TrackSnapshot.ClipRef?,
+    track: TrackSnapshot.Track?,
+    onError: (String?) -> Unit,
+) {
+    val clip = track?.clips?.firstOrNull { it.id == selectedClip?.clipId }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Audio clip editor", style = MaterialTheme.typography.headlineSmall)
+        if (track == null || clip == null || track.kind != "audio") {
+            Text("Tap an audio clip on the playlist to edit it.")
+        } else if (clip.sampleName.isBlank()) {
+            Text("This audio clip has no loaded sample.")
+        } else {
+            Text(clip.sampleName, style = MaterialTheme.typography.titleMedium)
+            Text("Source length · ${"%.2f".format(clip.sourceLengthBeats)} beats")
+            val maxBeats = (if (clip.sourceLengthBeats > 0.0) {
+                clip.sourceLengthBeats
+            } else {
+                clip.loopTicks / TICKS_PER_BEAT
+            }).toFloat().coerceIn(0.5f, 65_536f)
+            var visibleLength by remember(clip.id, clip.visibleLengthBeats, clip.sourceLengthBeats) {
+                val effectiveLength = when {
+                    clip.visibleLengthBeats > 0.0 -> clip.visibleLengthBeats
+                    clip.sourceLengthBeats > 0.0 -> clip.sourceLengthBeats
+                    else -> clip.loopTicks / TICKS_PER_BEAT
+                }
+                mutableFloatStateOf(effectiveLength.toFloat().coerceIn(0.25f, maxBeats))
+            }
+            Text("Visible length · ${"%.2f".format(visibleLength)} beats")
+            Slider(
+                value = visibleLength,
+                valueRange = 0.25f..maxBeats,
+                onValueChange = { visibleLength = it },
+                onValueChangeFinished = {
+                    send(
+                        activity,
+                        JSONObject()
+                            .put("type", "setAudioClip")
+                            .put("channelId", track.channelId)
+                            .put("lane", track.lane)
+                            .put("clipId", clip.id)
+                            .put("visibleLengthBeats", visibleLength),
+                        onError,
+                    )
+                },
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Reverse sample", modifier = Modifier.weight(1f))
+                Switch(
+                    checked = clip.reverse,
+                    onCheckedChange = { reverse ->
+                        send(
+                            activity,
+                            JSONObject()
+                                .put("type", "setAudioClip")
+                                .put("channelId", track.channelId)
+                                .put("lane", track.lane)
+                                .put("clipId", clip.id)
+                                .put("reverse", reverse),
+                            onError,
+                        )
+                    },
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -1095,6 +1172,10 @@ private data class TrackSnapshot(
         val startTick: Long,
         val loopTicks: Double,
         val visibleTicks: Long,
+        val sampleName: String,
+        val sourceLengthBeats: Double,
+        val visibleLengthBeats: Double,
+        val reverse: Boolean,
         val notes: List<Note>,
         val drumHits: List<DrumHit>,
         val automationPoints: List<AutomationPoint>,
@@ -1144,6 +1225,10 @@ private data class TrackSnapshot(
                         clip.getLong("startTick"),
                         clip.getDouble("loopTicks"),
                         clip.getLong("visibleTicks"),
+                        clip.getString("sampleName"),
+                        clip.getDouble("sourceLengthBeats"),
+                        clip.getDouble("visibleLengthBeats"),
+                        clip.getBoolean("reverse"),
                         notes,
                         hits,
                         points,
