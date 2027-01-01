@@ -501,6 +501,7 @@ private fun EditorScreen(
     when (track?.kind) {
         "notes" -> PianoRollScreen(activity, song, selectedClip, onError)
         "drums" -> DrumPatternScreen(activity, song, selectedClip, onError)
+        "automation" -> AutomationEditorScreen(activity, selectedClip, track, onError)
         null -> Column(
             Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -521,6 +522,160 @@ private fun EditorScreen(
             }
         }
     }
+}
+
+@Composable
+private fun AutomationEditorScreen(
+    activity: HoneydewActivity,
+    selectedClip: TrackSnapshot.ClipRef?,
+    track: TrackSnapshot.Track?,
+    onError: (String?) -> Unit,
+) {
+    val clip = track?.clips?.firstOrNull { it.id == selectedClip?.clipId }
+    var selectedPoint by remember(clip?.id) { mutableIntStateOf(-1) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Automation editor", style = MaterialTheme.typography.headlineSmall)
+        if (track == null || clip == null || track.kind != "automation") {
+            Text("Tap an automation clip on the playlist to edit its control points.")
+        } else if (clip.loopTicks <= 0.0) {
+            Text("This clip has no editable loop.")
+        } else {
+            Text("${track.name} · ${clip.automationPoints.size} control points")
+            Text("Tap the graph to add a point. Select a point to adjust its value.")
+            val grid = MaterialTheme.colorScheme.outlineVariant
+            val paper = MaterialTheme.colorScheme.surfaceVariant
+            val line = MaterialTheme.colorScheme.primary
+            val pointColor = MaterialTheme.colorScheme.tertiary
+            Canvas(
+                Modifier.fillMaxWidth()
+                    .height(220.dp)
+                    .background(paper)
+                    .pointerInput(track.channelId, track.lane, clip.id, clip.loopTicks, clip.automationPoints) {
+                        detectTapGestures { tap ->
+                            val points = clip.automationPoints
+                            val hit = points.indices.minByOrNull { index ->
+                                val point = points[index]
+                                val x = point.pos / clip.loopTicks * size.width
+                                val y = (1.0 - point.value) * size.height
+                                val dx = tap.x - x.toFloat()
+                                val dy = tap.y - y.toFloat()
+                                dx * dx + dy * dy
+                            }?.takeIf { index ->
+                                val point = points[index]
+                                val x = point.pos / clip.loopTicks * size.width
+                                val y = (1.0 - point.value) * size.height
+                                val dx = tap.x - x.toFloat()
+                                val dy = tap.y - y.toFloat()
+                                dx * dx + dy * dy <= 20.dp.toPx() * 20.dp.toPx()
+                            }
+                            if (hit != null) {
+                                selectedPoint = hit
+                            } else {
+                                val pos = (tap.x / size.width * clip.loopTicks)
+                                    .toLong()
+                                    .coerceIn(0, minOf(clip.loopTicks.toLong() - 1, 4_294_967_294L))
+                                send(
+                                    activity,
+                                    JSONObject()
+                                        .put("type", "addAutomationPoint")
+                                        .put("channelId", track.channelId)
+                                        .put("lane", track.lane)
+                                        .put("clipId", clip.id)
+                                        .put("pos", pos)
+                                        .put("value", (1.0 - tap.y / size.height).coerceIn(0.0, 1.0)),
+                                    onError,
+                                )
+                                selectedPoint = -1
+                            }
+                        }
+                    },
+            ) {
+                for (step in 0..4) {
+                    val y = step * size.height / 4f
+                    drawLine(grid, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+                }
+                val points = clip.automationPoints
+                for (index in 1 until points.size) {
+                    val previous = points[index - 1]
+                    val current = points[index]
+                    drawLine(
+                        line,
+                        Offset(
+                            (previous.pos / clip.loopTicks * size.width).toFloat(),
+                            ((1.0 - previous.value) * size.height).toFloat(),
+                        ),
+                        Offset(
+                            (current.pos / clip.loopTicks * size.width).toFloat(),
+                            ((1.0 - current.value) * size.height).toFloat(),
+                        ),
+                        2.dp.toPx(),
+                    )
+                }
+                points.forEachIndexed { index, point ->
+                    drawCircle(
+                        color = if (index == selectedPoint) pointColor else line,
+                        radius = if (index == selectedPoint) 7.dp.toPx() else 5.dp.toPx(),
+                        center = Offset(
+                            (point.pos / clip.loopTicks * size.width).toFloat(),
+                            ((1.0 - point.value) * size.height).toFloat(),
+                        ),
+                    )
+                }
+            }
+            val point = clip.automationPoints.getOrNull(selectedPoint)
+            if (point != null) {
+                Text("Point ${selectedPoint + 1} · ${point.pos} ticks")
+                var value by remember(clip.id, selectedPoint, point.value) {
+                    mutableFloatStateOf(point.value)
+                }
+                Text("Value · ${(value * 100).toInt()}%")
+                Slider(
+                    value = value,
+                    onValueChange = { value = it },
+                    onValueChangeFinished = {
+                        sendAutomationUpdate(activity, track, clip, selectedPoint, value, onError)
+                    },
+                )
+                OutlinedButton(onClick = {
+                    send(
+                        activity,
+                        JSONObject()
+                            .put("type", "deleteAutomationPoint")
+                            .put("channelId", track.channelId)
+                            .put("lane", track.lane)
+                            .put("clipId", clip.id)
+                            .put("pointIndex", selectedPoint),
+                        onError,
+                    )
+                    selectedPoint = -1
+                }) { Text("Delete point") }
+            }
+        }
+    }
+}
+
+private fun sendAutomationUpdate(
+    activity: HoneydewActivity,
+    track: TrackSnapshot.Track,
+    clip: TrackSnapshot.Clip,
+    pointIndex: Int,
+    value: Float,
+    onError: (String?) -> Unit,
+) {
+    send(
+        activity,
+        JSONObject()
+            .put("type", "updateAutomationPoint")
+            .put("channelId", track.channelId)
+            .put("lane", track.lane)
+            .put("clipId", clip.id)
+            .put("pointIndex", pointIndex)
+            .put("value", value),
+        onError,
+    )
 }
 
 @Composable
@@ -942,10 +1097,12 @@ private data class TrackSnapshot(
         val visibleTicks: Long,
         val notes: List<Note>,
         val drumHits: List<DrumHit>,
+        val automationPoints: List<AutomationPoint>,
     )
 
     data class Note(val pos: Long, val lengthTicks: Double, val key: Int)
     data class DrumHit(val pos: Long, val pad: Int)
+    data class AutomationPoint(val pos: Long, val value: Float)
     data class ClipRef(val channelId: Int, val lane: Int, val clipId: Int)
 
     data class Channel(
@@ -977,6 +1134,11 @@ private data class TrackSnapshot(
                         val hit = hitsJson.getJSONObject(k)
                         DrumHit(hit.getLong("pos"), hit.getInt("pad"))
                     }
+                    val pointsJson = clip.getJSONArray("automationPoints")
+                    val points = List(pointsJson.length()) { k ->
+                        val point = pointsJson.getJSONObject(k)
+                        AutomationPoint(point.getLong("pos"), point.getDouble("value").toFloat())
+                    }
                     Clip(
                         clip.getInt("id"),
                         clip.getLong("startTick"),
@@ -984,6 +1146,7 @@ private data class TrackSnapshot(
                         clip.getLong("visibleTicks"),
                         notes,
                         hits,
+                        points,
                     )
                 }
                 Track(

@@ -2369,6 +2369,143 @@ impl HoneydewApp {
                     clip.fit_loop(self.song.time_sig.bar_beats());
                     self.song_edited(SongEdit::Final, self.audio.tick());
                 }
+                "addAutomationPoint" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(pos), Some(value)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pos")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|pos| u32::try_from(pos).ok()),
+                        parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value)),
+                    ) else {
+                        eprintln!("Android add-automation-point action had invalid fields");
+                        continue;
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!(
+                            "Android add-automation-point action referenced a missing channel"
+                        );
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Automation)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!(
+                            "Android add-automation-point action referenced a missing automation clip"
+                        );
+                        continue;
+                    };
+                    if f64::from(pos) >= clip.loop_ticks().unwrap_or(0.0) {
+                        eprintln!(
+                            "Android add-automation-point position was outside the clip loop"
+                        );
+                        continue;
+                    }
+                    let key = crate::song::points::PointKey::Automation;
+                    let mut points = crate::song::points::points(clip, key);
+                    points.push(crate::song::points::Point {
+                        tick: pos,
+                        value: crate::song::points::raw(value as f32),
+                        shape: Default::default(),
+                    });
+                    points.sort_by_key(|point| point.tick);
+                    crate::song::points::set_points(clip, key, points);
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
+                "updateAutomationPoint" | "deleteAutomationPoint" => {
+                    let (Some(channel_id), Some(lane_index), Some(clip_id), Some(point_index)) = (
+                        parsed
+                            .get("channelId")
+                            .and_then(serde_json::Value::as_i64)
+                            .and_then(|id| i32::try_from(id).ok()),
+                        parsed
+                            .get("lane")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|lane| usize::try_from(lane).ok()),
+                        parsed
+                            .get("clipId")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|id| u32::try_from(id).ok()),
+                        parsed
+                            .get("pointIndex")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|index| usize::try_from(index).ok()),
+                    ) else {
+                        eprintln!("Android automation-point action had invalid fields");
+                        continue;
+                    };
+                    let update = if kind == "updateAutomationPoint" {
+                        let Some(value) = parsed
+                            .get("value")
+                            .and_then(serde_json::Value::as_f64)
+                            .filter(|value| value.is_finite() && (0.0..=1.0).contains(value))
+                        else {
+                            eprintln!("Android update-automation-point action had invalid values");
+                            continue;
+                        };
+                        Some(value as f32)
+                    } else {
+                        None
+                    };
+                    let Some(channel_index) = self
+                        .song
+                        .channels
+                        .iter()
+                        .position(|channel| channel.id == channel_id)
+                    else {
+                        eprintln!("Android automation-point action referenced a missing channel");
+                        continue;
+                    };
+                    let Some(clip) = self.song.channels[channel_index]
+                        .lanes
+                        .get_mut(lane_index)
+                        .filter(|lane| lane.kind == LaneKind::Automation)
+                        .and_then(|lane| lane.clips.iter_mut().find(|clip| clip.id == clip_id))
+                    else {
+                        eprintln!(
+                            "Android automation-point action referenced a missing automation clip"
+                        );
+                        continue;
+                    };
+                    let key = crate::song::points::PointKey::Automation;
+                    let mut points = crate::song::points::points(clip, key);
+                    if point_index >= points.len() {
+                        eprintln!("Android automation-point action referenced a missing point");
+                        continue;
+                    }
+                    if let Some(value) = update {
+                        points[point_index].value = crate::song::points::raw(value);
+                        crate::song::points::set_points(clip, key, points);
+                    } else {
+                        points.remove(point_index);
+                        crate::song::points::set_points(clip, key, points);
+                    }
+                    clip.fit_loop(self.song.time_sig.bar_beats());
+                    self.song_edited(SongEdit::Final, self.audio.tick());
+                }
                 "save" => self.files.save(&self.song),
                 "saveAs" => self.files.save_as(&self.song),
                 "open" => {
@@ -2471,6 +2608,18 @@ impl HoneydewApp {
                                 } => Some(serde_json::json!({"pos": pos, "pad": pad})),
                                 _ => None,
                             });
+                            let automation_points =
+                                clip.events.iter().filter_map(|event| match *event {
+                                    Event::Automation {
+                                        pos,
+                                        value,
+                                        control: true,
+                                    } => Some(serde_json::json!({
+                                        "pos": pos,
+                                        "value": value,
+                                    })),
+                                    _ => None,
+                                });
                             let visible_ticks = clip.visible_ticks();
                             serde_json::json!({
                                 "id": clip.id,
@@ -2483,6 +2632,7 @@ impl HoneydewApp {
                                 },
                                 "notes": notes.collect::<Vec<_>>(),
                                 "drumHits": drum_hits.collect::<Vec<_>>(),
+                                "automationPoints": automation_points.collect::<Vec<_>>(),
                             })
                         });
                         serde_json::json!({
