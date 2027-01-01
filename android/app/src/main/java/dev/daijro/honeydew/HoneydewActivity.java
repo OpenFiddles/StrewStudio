@@ -44,8 +44,36 @@ import java.net.URL;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
 
-public final class HoneydewActivity extends NativeActivity {
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleRegistry;
+import androidx.lifecycle.ViewTreeLifecycleOwner;
+import androidx.savedstate.SavedStateRegistry;
+import androidx.savedstate.SavedStateRegistryController;
+import androidx.savedstate.SavedStateRegistryOwner;
+import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
+
+// NativeActivity is not a ComponentActivity, so it provides no LifecycleOwner or
+// SavedStateRegistryOwner. The Compose Material screen (MaterialTrackScreen) needs both:
+// without them ComposeView throws "ViewTreeLifecycleOwner not found" on attach and the app
+// dies instantly at launch. This activity owns them itself and forwards its lifecycle.
+public final class HoneydewActivity extends NativeActivity
+        implements LifecycleOwner, SavedStateRegistryOwner {
     static { System.loadLibrary("honeydew"); }
+
+    private final LifecycleRegistry lifecycleRegistry = new LifecycleRegistry(this);
+    private final SavedStateRegistryController savedStateController =
+            SavedStateRegistryController.create(this);
+
+    @Override
+    public Lifecycle getLifecycle() {
+        return lifecycleRegistry;
+    }
+
+    @Override
+    public SavedStateRegistry getSavedStateRegistry() {
+        return savedStateController.getSavedStateRegistry();
+    }
 
     private AlertDialog editorDialog;
     private long activeRequestId;
@@ -89,9 +117,13 @@ public final class HoneydewActivity extends NativeActivity {
 
     @Override
     protected void onCreate(Bundle state) {
+        savedStateController.performRestore(state);
         // Publish physical density before NativeActivity starts the Rust app thread.
         onDisplayDpi(getResources().getDisplayMetrics().xdpi);
         super.onCreate(state);
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE);
+        ViewTreeLifecycleOwner.set(getWindow().getDecorView(), this);
+        ViewTreeSavedStateRegistryOwner.set(getWindow().getDecorView(), this);
         MaterialTrackScreenKt.installMaterialTrackScreen(this);
         hideSystemBars();
         getSystemService(AudioManager.class).registerAudioDeviceCallback(outputs, null);
@@ -188,14 +220,39 @@ public final class HoneydewActivity extends NativeActivity {
         });
     }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        savedStateController.performSave(outState);
+    }
+
     // Leaving the screen ends a take too: Android gives an app in the background silence for its microphone. Before
     // the app thread pauses, it writes the song's unsaved changes (onLeaving waits for that frame).
     @Override
     protected void onPause() {
         // Once quitting, the app thread has ended and wrote what it keeps: no frame would answer.
         if (!quitting) onLeaving();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);
         super.onPause();
         onInterrupted();
+    }
+
+    @Override
+    protected void onStop() {
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP);
+        super.onStop();
     }
 
     // Immersive: the status and navigation bars stay hidden, so an edge touch can't press them; a swipe from the edge
@@ -639,6 +696,7 @@ public final class HoneydewActivity extends NativeActivity {
     protected void onDestroy() {
         if (editorDialog != null) editorDialog.dismiss();
         getSystemService(AudioManager.class).unregisterAudioDeviceCallback(outputs);
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
         super.onDestroy();
         onDisplayDpi(0);
         if (quitting) System.exit(0);
