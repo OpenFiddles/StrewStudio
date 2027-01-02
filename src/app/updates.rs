@@ -70,8 +70,22 @@ impl HoneydewApp {
     /// Downloads the sound library, with a flash that says where to follow it.
     pub(super) fn download_sounds(&mut self) {
         update::download_sounds();
+        // Android's only UI is the Compose one: its sound library card/banner follows the
+        // snapshot's progress; there is no main menu UPDATES tab to point at.
+        #[cfg(target_os = "android")]
+        self.files.flash("Downloading the sound library...");
+        #[cfg(not(target_os = "android"))]
         (self.files)
             .flash("Downloading the sound library...\nMain menu > UPDATES shows how far it is.");
+    }
+
+    /// The Compose UI's Download sounds button: the tap is consent for this one download
+    /// over a metered network too ([`update::allow_mobile_data_once`]), and it unblocks a
+    /// download already waiting for Wi-Fi. The standing setting stays as the user left it.
+    #[cfg(target_os = "android")]
+    pub(super) fn download_sounds_now(&mut self) {
+        update::allow_mobile_data_once();
+        self.download_sounds();
     }
 
     pub(super) fn updates(&mut self) {

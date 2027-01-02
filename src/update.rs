@@ -195,6 +195,9 @@ static STATUS: Mutex<Status> = Mutex::new(Status {
 });
 /// `Download sounds over mobile data` (the app keeps it in step with its setting).
 static MOBILE_DATA: AtomicBool = AtomicBool::new(false);
+/// One download the user asked for in the app ([`allow_mobile_data_once`]): it may use a
+/// metered network even while the setting is off, and is cleared when that download ends.
+static MOBILE_DATA_ONCE: AtomicBool = AtomicBool::new(false);
 
 fn with<R>(f: impl FnOnce(&mut Status) -> R) -> R {
     f(&mut STATUS.lock().unwrap_or_else(|e| e.into_inner()))
@@ -214,6 +217,13 @@ pub fn show(status: Status) {
 /// `Download sounds over mobile data`: the sound library's download goes on over a metered network.
 pub fn allow_mobile_data(on: bool) {
     MOBILE_DATA.store(on, Relaxed);
+}
+
+/// The user tapped Download in the app: that tap is consent for this one sound library
+/// download over a metered network, whatever the setting says. It also unblocks a download
+/// already waiting for Wi-Fi ([`network_allowed`] rechecks while it waits).
+pub fn allow_mobile_data_once() {
+    MOBILE_DATA_ONCE.store(true, Relaxed);
 }
 
 /// The kept answer: when GitHub was asked, in seconds since 1970, its answer, the newest sound library this build can
@@ -527,6 +537,7 @@ pub fn download_sounds() {
             })
         };
         let result = install::download(&sounds_url(&version), &target, &progress, &fetch);
+        MOBILE_DATA_ONCE.store(false, Relaxed);
         with(|s| {
             s.waiting_for_wifi = false;
             s.sounds_ended = true;
@@ -561,7 +572,7 @@ fn network_allowed() -> io::Result<()> {
         use crate::android::Network;
         let wait = match crate::android::network() {
             Network::None => return Err(io::Error::other(OFFLINE)),
-            Network::Metered => !MOBILE_DATA.load(Relaxed),
+            Network::Metered => !MOBILE_DATA.load(Relaxed) && !MOBILE_DATA_ONCE.load(Relaxed),
             Network::Unmetered => false,
         };
         with(|s| s.waiting_for_wifi = wait);

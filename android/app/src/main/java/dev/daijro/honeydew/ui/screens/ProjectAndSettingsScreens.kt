@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.daijro.honeydew.data.EngineBridge
 import dev.daijro.honeydew.data.TrackSnapshot
+import dev.daijro.honeydew.ui.components.SoundLibraryCard
 import dev.daijro.honeydew.ui.components.StudioIcons
 import dev.daijro.honeydew.ui.theme.monoLabelStyle
 import org.json.JSONObject
@@ -406,6 +407,7 @@ fun SettingsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            SoundLibraryCard(sounds = song.sounds, onError = onError)
             grouped.forEach { (category, items) ->
                 ElevatedCard(
                     shape = RoundedCornerShape(22.dp),

@@ -164,6 +164,12 @@ pub struct HoneydewApp {
     engine_seek: Option<u64>,
     #[cfg(target_os = "android")]
     engine_snapshot_at: f64,
+    /// Whether the sound library still has to be fetched, as of `sounds_needed_at`: the
+    /// check reads the installed manifest, so the 10 Hz snapshot reuses it for a while.
+    #[cfg(target_os = "android")]
+    sounds_needed: bool,
+    #[cfg(target_os = "android")]
+    sounds_needed_at: f64,
     /// The view shown and the overlays open.
     nav: Navigation,
     /// The views' and overlays' own state.
@@ -323,6 +329,10 @@ impl Default for HoneydewApp {
             engine_seek: None,
             #[cfg(target_os = "android")]
             engine_snapshot_at: -1.0,
+            #[cfg(target_os = "android")]
+            sounds_needed: false,
+            #[cfg(target_os = "android")]
+            sounds_needed_at: -10.0,
             nav: Navigation::default(),
             slots: Slots::default(),
             #[cfg(test)]
@@ -2054,6 +2064,10 @@ impl HoneydewApp {
                 continue;
             };
             match kind {
+                "downloadSounds" => {
+                    // The Compose UI's Download sounds button (banner / Setup card).
+                    self.download_sounds_now();
+                }
                 "answerMessage" => {
                     // The Compose dialog answering the engine's question (exit, unsaved
                     // changes, save errors): the topmost Message overlay's tag takes it.
@@ -2216,6 +2230,10 @@ impl HoneydewApp {
                         "ghostNotes" => self.settings.ghost_notes = value,
                         "continuousScroll" => self.settings.continuous_scroll = value,
                         "showHiddenTracks" => self.settings.show_hidden_tracks = value,
+                        "soundsOverMobileData" => {
+                            self.settings.sounds_mobile_data = value;
+                            crate::update::allow_mobile_data(value);
+                        }
                         _ => {
                             eprintln!(
                                 "Android setting action referenced an unsupported setting: {key}"
@@ -2975,6 +2993,42 @@ impl HoneydewApp {
                     })
             })
             .collect::<Vec<_>>();
+        // The sound library's state for the Compose UI's download card/banner: the download
+        // job as the engine knows it, plus whether a library still has to be fetched at all
+        // (the base APK starts without one). Progress numbers are the job's own, never made up.
+        if self.now - self.sounds_needed_at >= 2.0 {
+            self.sounds_needed_at = self.now;
+            self.sounds_needed =
+                crate::content::install::needed(self.files.factory.bundle.as_deref());
+        }
+        let sounds_status = crate::update::status();
+        let (sounds_state, sounds_done, sounds_total, sounds_error, sounds_message) =
+            match &sounds_status.sounds {
+                crate::update::Job::Running(done, total) => (
+                    if sounds_status.waiting_for_wifi {
+                        "waitingWifi"
+                    } else {
+                        "downloading"
+                    },
+                    *done,
+                    *total,
+                    None,
+                    None,
+                ),
+                crate::update::Job::Done(message) => ("done", 0, 0, None, Some(message.clone())),
+                crate::update::Job::Failed(why) => ("failed", 0, 0, Some(why.clone()), None),
+                crate::update::Job::Idle => (
+                    if self.sounds_needed {
+                        "missing"
+                    } else {
+                        "installed"
+                    },
+                    0,
+                    0,
+                    None,
+                    None,
+                ),
+            };
         let json = serde_json::json!({
             "title": self.song.title,
             "tempo": self.song.tempo_bpm,
@@ -3000,6 +3054,14 @@ impl HoneydewApp {
                 _ => None,
             }),
             "modified": self.files.modified(),
+            "sounds": {
+                "state": sounds_state,
+                "doneBytes": sounds_done,
+                "totalBytes": sounds_total,
+                "error": sounds_error,
+                "message": sounds_message,
+                "sizeMb": crate::content::install::SHIPPED_MB.trim(),
+            },
             "channels": self.song.channels.iter().map(|channel| serde_json::json!({
                 "id": channel.id,
                 "name": channel.name,
@@ -3086,6 +3148,7 @@ impl HoneydewApp {
                 "ghostNotes": self.settings.ghost_notes,
                 "continuousScroll": self.settings.continuous_scroll,
                 "showHiddenTracks": self.settings.show_hidden_tracks,
+                "soundsOverMobileData": self.settings.sounds_mobile_data,
             },
             "tracks": tracks,
         });

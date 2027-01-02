@@ -27,6 +27,7 @@ data class TrackSnapshot(
     val saveDialogName: String?,
     val busyTitle: String?,
     val flash: String?,
+    val sounds: SoundLibrary,
     val tracks: List<Track>,
     val channels: List<Channel>,
     val settings: List<SettingItem>,
@@ -71,6 +72,34 @@ data class TrackSnapshot(
     )
 
     data class ClipRef(val channelId: Int, val lane: Int, val clipId: Int)
+
+    /**
+     * The sound library as the engine reports it. The base APK starts without one
+     * ([state] "missing"); [doneBytes]/[totalBytes] are the download job's own numbers
+     * (total 0 while the engine does not know it yet), never estimated here.
+     */
+    data class SoundLibrary(
+        val state: String,
+        val doneBytes: Long,
+        val totalBytes: Long,
+        val error: String?,
+        val message: String?,
+        val sizeMb: String?,
+    ) {
+        val missing: Boolean get() = state == "missing"
+        val downloading: Boolean get() = state == "downloading"
+        val waitingWifi: Boolean get() = state == "waitingWifi"
+        val failed: Boolean get() = state == "failed"
+        val done: Boolean get() = state == "done"
+        val installed: Boolean get() = state == "installed"
+        /** 0f..1f when the engine knows the total, else null (show indeterminate). */
+        val fraction: Float?
+            get() = if (totalBytes > 0) {
+                (doneBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                null
+            }
+    }
 
     data class Channel(
         val id: Int,
@@ -249,6 +278,13 @@ data class TrackSnapshot(
                     value = settingsJson.optBoolean("continuousScroll", true),
                 ),
                 SettingItem(
+                    key = "soundsOverMobileData",
+                    label = "Download sounds over mobile data",
+                    description = "Let the sound library download on a metered connection instead of waiting for Wi-Fi",
+                    category = "Sound library",
+                    value = settingsJson.optBoolean("soundsOverMobileData", false),
+                ),
+                SettingItem(
                     key = "showHiddenTracks",
                     label = "Show hidden tracks",
                     description = "Display collapsed or hidden lanes inside the playlist",
@@ -275,6 +311,16 @@ data class TrackSnapshot(
                 saveDialogName = root.optNullableString("saveDialogName"),
                 busyTitle = root.optNullableString("busyTitle"),
                 flash = root.optNullableString("flash"),
+                sounds = root.optJSONObject("sounds")?.let { sounds ->
+                    SoundLibrary(
+                        state = sounds.optNullableString("state") ?: "missing",
+                        doneBytes = sounds.optLong("doneBytes", 0L),
+                        totalBytes = sounds.optLong("totalBytes", 0L),
+                        error = sounds.optNullableString("error"),
+                        message = sounds.optNullableString("message"),
+                        sizeMb = sounds.optNullableString("sizeMb"),
+                    )
+                } ?: SoundLibrary("missing", 0L, 0L, null, null, null),
                 tracks = tracks,
                 channels = channels,
                 settings = settings,

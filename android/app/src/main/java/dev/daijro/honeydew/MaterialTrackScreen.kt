@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.daijro.honeydew.data.EngineBridge
 import dev.daijro.honeydew.data.TrackSnapshot
+import dev.daijro.honeydew.ui.components.SoundLibraryBanner
 import dev.daijro.honeydew.ui.components.StudioDestination
 import dev.daijro.honeydew.ui.components.StudioEmptyState
 import dev.daijro.honeydew.ui.components.StudioErrorBanner
@@ -158,6 +159,17 @@ private fun StudioRoot() {
                             actionError = null
                         },
                     )
+
+                    // The base APK starts without sounds: say so where she lands, with
+                    // the download one tap away, until the library is in.
+                    if (destination == StudioDestination.TRACKS) {
+                        snapshot?.let { song ->
+                            SoundLibraryBanner(
+                                sounds = song.sounds,
+                                onError = { actionError = it },
+                            )
+                        }
+                    }
 
                     Box(modifier = Modifier.weight(1f)) {
                         val song = snapshot
