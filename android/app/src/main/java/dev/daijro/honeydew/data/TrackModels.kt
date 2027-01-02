@@ -10,6 +10,12 @@ import kotlin.math.roundToInt
 const val TICKS_PER_BEAT = 128.0
 const val TICKS_PER_QUARTER = 32
 
+// org.json's optString turns a JSON null into the string "null", so a snapshot field the
+// engine left unset (saveDialogName, busyTitle, flash, confirm labels) would show up in the
+// UI as a literal "null" popup. Read nullable snapshot strings through here instead.
+private fun JSONObject.optNullableString(name: String): String? =
+    if (isNull(name)) null else optString(name).ifEmpty { null }
+
 data class TrackSnapshot(
     val title: String,
     val tempo: Double,
@@ -261,14 +267,14 @@ data class TrackSnapshot(
                     val linesJson = msg.optJSONArray("lines")
                     EngineMessage(
                         lines = if (linesJson == null) emptyList() else List(linesJson.length()) { linesJson.optString(it) },
-                        confirmYes = msg.optString("confirmYes").ifEmpty { null },
-                        confirmNo = msg.optString("confirmNo").ifEmpty { null },
-                        extra = msg.optString("extra").ifEmpty { null },
+                        confirmYes = msg.optNullableString("confirmYes"),
+                        confirmNo = msg.optNullableString("confirmNo"),
+                        extra = msg.optNullableString("extra"),
                     )
                 },
-                saveDialogName = root.optString("saveDialogName").ifEmpty { null },
-                busyTitle = root.optString("busyTitle").ifEmpty { null },
-                flash = root.optString("flash").ifEmpty { null },
+                saveDialogName = root.optNullableString("saveDialogName"),
+                busyTitle = root.optNullableString("busyTitle"),
+                flash = root.optNullableString("flash"),
                 tracks = tracks,
                 channels = channels,
                 settings = settings,
